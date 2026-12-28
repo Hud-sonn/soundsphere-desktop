@@ -239,7 +239,7 @@ internal fun DesktopWindow(
                     }
                 }
             }
-        scope.content()
+        ProvideDesktopClipboard { scope.content() }
     }
 }
 
@@ -301,6 +301,6 @@ internal fun DesktopDialogWindow(
                     }
                 }
             }
-        scope.content()
+        ProvideDesktopClipboard { scope.content() }
     }
 }
