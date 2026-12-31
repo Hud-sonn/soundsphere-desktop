@@ -1,0 +1,219 @@
+name: Soundsphere beta
+
+# Builds the Windows and Linux packages on GitHub's own runners. Metrolist's workflows need its paid runners and secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Also put the packages in a draft beta release
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soundsphere-beta
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare FFmpeg
+        uses: ./.github/actions/desktop-ffmpeg
+        with:
+          platform: linux-x86_64
+
+      - name: Prepare Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: soundsphere-linux
+          persist-configuration-cache: 'false'
+
+      - name: Test
+        run: ./gradlew :shared:desktopTest :desktopApp:jvmTest --no-daemon --no-configuration-cache --max-workers=2
+
+      - name: Build AppImage
+        id: package
+        run: |
+          set -euo pipefail
+          ./scripts/build_appimage.sh --max-workers=2
+          version="$(sed -n 's/^appVersion=//p' gradle.properties)"
+          output="dist/soundsphere-desktop-linux-x64-$version.AppImage"
+          mv dist/Soundsphere.AppImage "$output"
+          echo "path=$output" >> "$GITHUB_OUTPUT"
+
+      - name: Install launch check dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth scrot imagemagick libgl1-mesa-dri \
+            libasound2t64 libdrm2 libegl1 libfontconfig1 libfreetype6 \
+            libgl1 libpulse0 libva-drm2 libva2 libx11-6 libxcb-shm0
+
+      - name: Check that it opens
+        timeout-minutes: 5
+        env:
+          PACKAGE_PATH: ${{ steps.package.outputs.path }}
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SKIKO_RENDER_API: SOFTWARE
+          SKIKO_WAYLAND: '0'
+        run: xvfb-run -a -s '-screen 0 1440x1000x24' python3 scripts/desktop_smoke.py "$PACKAGE_PATH" --output "$RUNNER_TEMP/smoke"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        continue-on-error: true
+        with:
+          name: launch-linux
+          path: ${{ runner.temp }}/smoke
+          retention-days: 4
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: package-linux
+          path: ${{ steps.package.outputs.path }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 4
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare FFmpeg
+        uses: ./.github/actions/desktop-ffmpeg
+        with:
+          platform: windows-x86_64
+
+      - name: Prepare Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: soundsphere-windows
+          persist-configuration-cache: 'false'
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: metro-wv2-helper/global.json
+
+      - name: Build YouTube sign-in helper
+        shell: pwsh
+        working-directory: metro-wv2-helper
+        run: |
+          dotnet publish metro-wv2-helper.csproj --configuration Release --runtime win-x64 --self-contained true `
+            --output ../desktopApp/src/desktopMain/resources/windows -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=true
+          if ($LASTEXITCODE -ne 0) { throw "Sign-in helper build failed" }
+
+      - name: Build portable package
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :desktopApp:jvmTest :desktopApp:assembleWindowsRelease -Pmetrolist.debug=false \
+            -Pmetrolist.desktop.arch=x86_64 --no-daemon --no-configuration-cache --max-workers=2
+          version="$(sed -n 's/^appVersion=//p' gradle.properties | tr -d '\r')"
+          mv dist/Soundsphere-Desktop-Windows.zip "dist/soundsphere-desktop-windows-x64-$version.zip"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check that it opens
+        timeout-minutes: 5
+        shell: pwsh
+        run: python scripts/desktop_smoke.py "dist/soundsphere-desktop-windows-x64-${{ steps.package.outputs.version }}.zip" --output "$env:RUNNER_TEMP/smoke"
+
+      - name: Build installer
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+          $source = "$env:RUNNER_TEMP\installer-source"
+          Expand-Archive "dist/soundsphere-desktop-windows-x64-$env:APP_VERSION.zip" $source
+          $compiler = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*", "$env:ProgramFiles\Inno Setup*" -ErrorAction SilentlyContinue |
+            ForEach-Object { Join-Path $_ ISCC.exe } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$compiler) { throw "Inno Setup compiler was not found" }
+          & $compiler "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$source" packaging\windows\soundsphere.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+
+      - name: Install, update and uninstall
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          INSTALLER: dist/soundsphere-installer-windows-x64-${{ steps.package.outputs.version }}.exe
+        run: |
+          $root = "$env:LOCALAPPDATA\Programs\Soundsphere"
+          foreach ($round in 1, 2) {
+            $setup = Start-Process $env:INSTALLER '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+            if ($setup.ExitCode -ne 0) { throw "Installer ended with $($setup.ExitCode)" }
+            if (!(Test-Path "$root\Soundsphere.exe")) { throw "Soundsphere.exe was not installed" }
+          }
+          if (!(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Soundsphere.lnk")) { throw "Start menu entry is missing" }
+          $app = Start-Process "$root\Soundsphere.exe" -PassThru
+          Start-Sleep 20
+          if (!(Get-Process Soundsphere -ErrorAction SilentlyContinue)) { throw "The installed app did not stay open" }
+          Get-Process Soundsphere | Stop-Process -Force
+          Start-Sleep 3
+          Start-Process "$root\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+          Start-Sleep 5
+          if (Test-Path "$root\Soundsphere.exe") { throw "Uninstalling left the app behind" }
+          if (Test-Path HKCU:\Software\Classes\soundsphere) { throw "Uninstalling left the link handler behind" }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        continue-on-error: true
+        with:
+          name: launch-windows
+          path: ${{ runner.temp }}/smoke
+          retention-days: 4
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: package-windows
+          path: |
+            dist/soundsphere-desktop-windows-x64-*.zip
+            dist/soundsphere-installer-windows-x64-*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 4
+
+  release:
+    name: Draft beta release
+    if: inputs.release
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: packages
+
+      - name: Create draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^appVersion=//p' gradle.properties)"
+          (cd packages && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release create "v$version" packages/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+            --title "Soundsphere for PC $version (beta)" --notes-file packaging/beta-notes.md

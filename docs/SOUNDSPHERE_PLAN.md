@@ -1,7 +1,7 @@
 # Soundsphere for desktop: plan
 
 Date: 2026-12-31
-Status: Stages 1, 3, 4 and 5 done. Left before the beta (stage 6): our own version number.
+Status: Stages 1, 3, 4 and 5 done. Stage 6 (beta installers) started, version 1.0.0.
 Why: the owner chose to build the PC app from Metrolist 14.2.1 and move Android over later.
 
 Changelog:
@@ -13,6 +13,7 @@ Changelog:
 - 2026-12-31: stage 5, first half: Listen Together on our server with skip votes, Blend, and our invite links.
 - 2026-12-31: stage 5 finished: playlists made with AI, and new releases of followed artists on Home.
 - 2026-12-31: the phone's Earthy colors and Hanken Grotesk font are now the default look.
+- 2026-12-31: version 1.0.0. Added `.github/workflows/soundsphere-beta.yml`, which builds the Windows installer and the Linux AppImage. It is started by hand.
 
 ## The idea
 
@@ -34,7 +35,7 @@ Each stage ends with something that can be tried.
 | 6. First beta | Windows and Linux installers built on GitHub, beta note, update check | People can download it |
 | 7. Android moves here | Bring the phone app over with its data | An update keeps downloads, playlists, history and sign-in |
 
-**Left in stage 2:** our own version number. Our colors are in `shared/.../com/soundsphere/shared/ui/EarthyColors.kt` and the font is in `desktopApp/src/jvmMain/resources/fonts`. On Windows, the system's accent color is used instead while Material You is on.
+**Look:** our colors are in `shared/.../com/soundsphere/shared/ui/EarthyColors.kt` and the font is in `desktopApp/src/jvmMain/resources/fonts`. On Windows, the system's accent color is used instead while Material You is on.
 
 **Accounts:** the app already signs in to YouTube accounts and switches between channels. The Soundsphere account in stage 3 is a second, separate sign-in beside it, as on the phone.
 
@@ -67,7 +68,7 @@ Each stage ends with something that can be tried.
 | Donation pop-up and sponsor buttons | They paid Metrolist's developers |
 | GitHub, license, Discord and Telegram links in About | Replaced by our WhatsApp feedback group. The license text and the credits stay |
 
-The source must still be offered where the app is downloaded (GPL-3.0).
+The source must still be offered where the app is downloaded (GPL-3.0). While this project is private, people can't open its releases and the app's update check finds nothing.
 
 ## Later: the mascot
 
