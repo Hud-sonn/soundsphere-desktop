@@ -45,6 +45,7 @@ class HistoryScreenState(
     private var selectionJob: Job? = null
     private var selectionRevision = 0L
     private val pageSize = 100
+    private var nextOffset = 0L
     private var loadedFilter: Triple<String, HistorySortMode, SortDirection>? = null
     private var uiSource: List<HistoryEntry>? = null
     var loadFailed by mutableStateOf(false)
@@ -79,7 +80,7 @@ class HistoryScreenState(
                 try {
                     val local = withContext(Dispatchers.IO) { readPage(pageSize, 0, query, mode, direction) }
                     loadedFilter = Triple(query, mode, direction)
-                    entries = local
+                    replaceEntries(local)
                     hasMore = local.size == pageSize
                     reconcileSelection(query)
                 } catch (e: CancellationException) {
@@ -100,7 +101,7 @@ class HistoryScreenState(
                         return@launch
                     }
                 pageJob?.cancel()
-                entries = synced
+                replaceEntries(synced)
                 hasMore = !loadFailed && synced.size == pageSize
                 reconcileSelection(query)
             }
@@ -164,9 +165,14 @@ class HistoryScreenState(
         val pagePending = pageJob?.isActive == true
         pageJob?.cancel()
         pageJob = null
-        entries = refreshed
+        replaceEntries(refreshed)
         hasMore = refreshed.size == limit
         if (pagePending) loadMore(scope)
+    }
+
+    private fun replaceEntries(rows: List<HistoryEntry>) {
+        entries = rows
+        nextOffset = rows.size.toLong()
     }
 
     fun loadMore(scope: CoroutineScope) {
@@ -175,22 +181,31 @@ class HistoryScreenState(
         val mode = sortMode
         val direction = sortDirection
         if (Triple(query, mode, direction) != loadedFilter) return
-        val offset = entries.size
         pageJob =
             scope.launch {
-                val next =
-                    try {
-                        withContext(Dispatchers.IO) { readPage(pageSize, offset, query, mode, direction) }
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        loadFailed = true
-                        hasMore = false
+                val seenIds = entries.mapTo(hashSetOf(), HistoryEntry::id)
+                while (hasMore) {
+                    val offset = nextOffset.toInt()
+                    val next =
+                        try {
+                            withContext(Dispatchers.IO) { readPage(pageSize, offset, query, mode, direction) }
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            currentCoroutineContext().ensureActive()
+                            loadFailed = true
+                            hasMore = false
+                            return@launch
+                        }
+                    // A new play can shift rows across pages. Advance past every row the database returned.
+                    nextOffset += next.size
+                    hasMore = next.size == pageSize && nextOffset <= Int.MAX_VALUE
+                    val added = next.filter { seenIds.add(it.id) }
+                    if (added.isNotEmpty()) {
+                        entries = entries + added
                         return@launch
                     }
-                entries = entries + next
-                hasMore = next.size == pageSize
+                }
             }
     }
 
