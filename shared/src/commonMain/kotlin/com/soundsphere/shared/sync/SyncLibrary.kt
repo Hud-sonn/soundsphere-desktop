@@ -129,6 +129,24 @@ class SyncLibrary(
         return playlist.id
     }
 
+    /** Songs already known here, such as ones from the history. */
+    suspend fun addKnownSongs(
+        playlistId: String,
+        songIds: List<String>,
+    ) = database.withDatabaseTransaction {
+        var position = dao.nextPlaylistPosition(playlistId)
+        songIds.forEach { dao.insert(PlaylistSongMap(playlistId = playlistId, songId = it, position = position++)) }
+    }
+
+    suspend fun mostPlayedSongs(limit: Int): List<String> =
+        dao
+            .mostPlayedSongs(0, limit * 2)
+            .first()
+            .map { it.toSongItem() }
+            .filter(SongItem::canSync)
+            .take(limit)
+            .map(SongItem::id)
+
     suspend fun renamePlaylist(
         id: String,
         name: String,

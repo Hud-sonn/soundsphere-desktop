@@ -8,6 +8,9 @@ data class SyncedPlaylist(
     val localId: String,
     val name: String,
     val songs: Set<String> = emptySet(),
+    val isBlend: Boolean = false,
+    /** For a Blend: user id of who added a song, by song id. */
+    val addedBy: Map<String, String> = emptyMap(),
 )
 
 /**

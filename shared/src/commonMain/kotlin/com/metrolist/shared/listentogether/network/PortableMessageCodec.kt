@@ -232,6 +232,14 @@ class PortableMessageCodec(
                 SuggestionSubmittedPayload(f.string(1), f.nested(2).orEmpty().track())
             }
 
+            MessageTypes.VOTE_SKIP -> {
+                VoteSkipPayload(f.string(1))
+            }
+
+            MessageTypes.SKIP_VOTES -> {
+                SkipVotesPayload(f.string(1), f.strings(2), f.long(3).toInt())
+            }
+
             else -> {
                 error("Payload not supported: $msgType")
             }
@@ -341,6 +349,16 @@ class PortableMessageCodec(
                 is SuggestionSubmittedPayload -> {
                     string(1, payload.suggestionId)
                     nested(2, encodeTrack(payload.trackInfo))
+                }
+
+                is VoteSkipPayload -> {
+                    string(1, payload.trackId)
+                }
+
+                is SkipVotesPayload -> {
+                    string(1, payload.trackId)
+                    payload.voterIds.forEach { string(2, it) }
+                    long(3, payload.threshold.toLong())
                 }
 
                 is RoomCreatedPayload -> {

@@ -42,6 +42,8 @@ internal data class ServerArtists(
 data class ServerPlaylistSong(
     val track: ServerSong,
     val position: Int = 0,
+    /** Who added it, in a Blend. */
+    @SerialName("added_by_user_id") val addedByUserId: String? = null,
 )
 
 @Serializable
@@ -49,7 +51,44 @@ data class ServerPlaylist(
     val id: String,
     val name: String,
     @SerialName("cover_url") val coverUrl: String? = null,
+    @SerialName("is_collaborative") val isBlend: Boolean = false,
     val tracks: List<ServerPlaylistSong> = emptyList(),
+)
+
+/** What anyone with the link can see of a shared playlist or Blend. */
+@Serializable
+data class SharedPlaylist(
+    val id: String,
+    val name: String,
+    @SerialName("cover_url") val coverUrl: String? = null,
+    @SerialName("is_collaborative") val isBlend: Boolean = false,
+    @SerialName("member_count") val memberCount: Int = 1,
+    val tracks: List<ServerPlaylistSong> = emptyList(),
+    val owner: SharedPlaylistOwner = SharedPlaylistOwner(),
+)
+
+@Serializable
+data class SharedPlaylistOwner(
+    val username: String = "",
+)
+
+@Serializable
+data class BlendMember(
+    @SerialName("user_id") val userId: String,
+    val username: String = "",
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("is_owner") val isOwner: Boolean = false,
+    @SerialName("is_self") val isSelf: Boolean = false,
+)
+
+@Serializable
+internal data class BlendMembers(
+    val collaborators: List<BlendMember>,
+)
+
+@Serializable
+internal data class ShareToken(
+    @SerialName("share_token") val token: String,
 )
 
 @Serializable

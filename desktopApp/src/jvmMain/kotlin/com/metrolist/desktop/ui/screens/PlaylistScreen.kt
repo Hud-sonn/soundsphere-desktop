@@ -142,6 +142,12 @@ import com.metrolist.shared.ui.screens.playlistContentText
 import com.metrolist.shared.ui.screens.playlistOrderControlsText
 import com.metrolist.shared.ui.selection.rememberSelectionState
 import com.metrolist.shared.utils.XdgUtils
+import com.soundsphere.desktop.blend.AddedByText
+import com.soundsphere.desktop.blend.BlendHeader
+import com.soundsphere.desktop.blend.FollowStoredPlaylist
+import com.soundsphere.desktop.blend.rememberBlend
+import java.io.File
+import java.util.IdentityHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -151,8 +157,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import java.io.File
-import java.util.IdentityHashMap
 
 @Composable
 fun PlaylistScreen(
@@ -169,6 +173,8 @@ fun PlaylistScreen(
         (PlaylistAlbumState.playlistData["header"]?.firstOrNull() as? PlaylistItem)?.let {
             if (it.thumbnail.isNullOrBlank()) it.copy(thumbnail = PlaylistAlbumState.pendingPlaylistThumbnail) else it
         }
+    FollowStoredPlaylist(route, LocalNavigator.current)
+    val blend = rememberBlend(route.id)
     val currentSongs = PlaylistAlbumState.playlistData.playlistSongs()
     val songs = remember(currentSongs) { currentSongs }
     val inlineSuggestions = PlaylistAlbumState.playlistData.playlistSuggestions()
@@ -622,6 +628,7 @@ fun PlaylistScreen(
             },
             trackTrailingContent = { song, _ ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (blend != null) AddedByText(route.id, blend, song.id)
                     if (selection.active) {
                         val key = occurrenceKey(song)
                         Checkbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
@@ -658,6 +665,7 @@ fun PlaylistScreen(
             searchQuery = searchQuery,
             onSearchQueryChange = { searchQuery = it },
             onMoreOptions = { playlistActionsMenu.open() },
+            aboveOrderControls = if (blend != null) ({ BlendHeader(route.id) }) else null,
             orderControls = {
                 PlaylistOrderControls(
                     text = playlistOrderControlsText(),

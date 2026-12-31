@@ -31,6 +31,7 @@ import com.metrolist.shared.listentogether.network.RoomCreatedPayload
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
+import com.metrolist.shared.listentogether.network.SkipVotesPayload
 import com.metrolist.shared.listentogether.network.SuggestTrackPayload
 import com.metrolist.shared.listentogether.network.SuggestionApprovedPayload
 import com.metrolist.shared.listentogether.network.SuggestionReceivedPayload
@@ -44,6 +45,7 @@ import com.metrolist.shared.listentogether.network.UserInfo
 import com.metrolist.shared.listentogether.network.UserJoinedPayload
 import com.metrolist.shared.listentogether.network.UserLeftPayload
 import com.metrolist.shared.listentogether.network.UserReconnectedPayload
+import com.metrolist.shared.listentogether.network.VoteSkipPayload
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 import kotlin.test.Test
@@ -254,6 +256,8 @@ class MessageCodecTest {
                 MessageTypes.SERVER_RESTARTING to ServerRestartingPayload(5000L, "maintenance"),
                 MessageTypes.SERVER_RESTARTING to ServerRestartingPayload(0L),
                 MessageTypes.SUGGESTION_SUBMITTED to SuggestionSubmittedPayload("suggestion", track),
+                MessageTypes.VOTE_SKIP to VoteSkipPayload("track"),
+                MessageTypes.SKIP_VOTES to SkipVotesPayload("track", listOf("one", "two"), 2),
                 MessageTypes.SUGGESTION_SUBMITTED to SuggestionSubmittedPayload("", TrackInfo("", "", "", duration = 0L)),
             )
 

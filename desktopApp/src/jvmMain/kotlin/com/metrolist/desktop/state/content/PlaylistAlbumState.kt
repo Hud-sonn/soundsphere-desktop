@@ -159,6 +159,15 @@ object PlaylistAlbumState {
             }
     }
 
+    /** Shows changes that a sync made to the open playlist, without touching what else is on screen. */
+    fun reloadStoredPlaylist(id: String) {
+        if (selectedPlaylistId != id || isPlaylistReordering || pendingPlaylistReorder != null || isPlaylistLoading) return
+        playlistLoadJob =
+            AppState.scope.launch {
+                loadPlaylistData(id, pendingPlaylistThumbnail, database = database) { GlobalYouTubeRepository.instance }
+            }
+    }
+
     internal suspend fun loadPlaylistData(
         id: String,
         thumbnailHint: String? = null,

@@ -41,6 +41,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
+private const val ME = "me"
+
 class AccountSyncTest {
     private lateinit var path: Path
     private lateinit var database: MusicDatabase
@@ -65,7 +67,7 @@ class AccountSyncTest {
         Settings.replaceSharedForTest(null)
     }
 
-    private suspend fun sync() = AccountSync(server.api, "token", library, liked, account).run()
+    private suspend fun sync() = AccountSync(server.api, "token", ME, library, liked, account).run()
 
     private suspend fun addPlaylist(
         name: String,
@@ -290,16 +292,88 @@ class AccountSyncTest {
         }
 
     @Test
-    fun deletingAPlaylistOwnedBySomeoneElseOnlyHidesItHere() =
+    fun deletingSomeoneElsesBlendLeavesIt() =
         runBlocking {
-            server.addPlaylist("Blend", "a")
-            server.notOwned += server.playlists.single().id
+            joinedBlend("Theirs", "a")
             sync()
             library.deletePlaylist(library.playlists().single().id)
             repeat(2) { sync() }
-            assertEquals(1, server.playlists.size)
+            assertEquals(listOf(ME), server.left)
+            assertEquals(mapOf("Theirs" to listOf("a")), server.playlistSongs())
             assertTrue(playlistsHere().isEmpty())
         }
+
+    @Test
+    fun aJoinedBlendNeverMergesWithAPlaylistOfTheSameName() =
+        runBlocking {
+            val mine = addPlaylist("Party", "private")
+            sync()
+            server.playlists.clear()
+            account.update { AccountSyncState() }
+            joinedBlend("Party", "a")
+            sync()
+            assertEquals(listOf("a"), server.playlists.first { it.isBlend }.tracks.map { it.track.id })
+            assertEquals(setOf("private"), library.playlists().first { it.id == mine }.songIds)
+            assertEquals(2, library.playlists().size)
+        }
+
+    @Test
+    fun aNewBlendSendsItsSongsAndRemembersWhoAddedThem() =
+        runBlocking {
+            database.recordHistoryPlay(song("played").toSongItem(), 1_700_000_000_000, playTimeMs = 60_000)
+            val id = blends().create("Ours", fromHistory = true)
+            sync()
+            val remote = server.playlists.single()
+            assertTrue(remote.isBlend)
+            assertEquals(listOf("played"), remote.tracks.map { it.track.id })
+            assertEquals(mapOf("played" to ME), synced(id).addedBy)
+
+            server.edit("Ours") { it + ServerPlaylistSong(song("theirs"), 5, addedByUserId = "friend") }
+            sync()
+            assertEquals(listOf("played", "theirs"), playlistsHere().getValue("Ours"))
+            assertEquals("friend", synced(id).addedBy["theirs"])
+        }
+
+    @Test
+    fun aPlaylistTurnsIntoABlendOnce() =
+        runBlocking {
+            val synced = addPlaylist("Synced", "a")
+            sync()
+            val new = addPlaylist("New", "b")
+            blends().turnIntoBlend(synced)
+            blends().turnIntoBlend(new)
+            sync()
+            assertEquals(mapOf("Synced" to listOf("a"), "New" to listOf("b")), server.playlistSongs())
+            assertTrue(server.playlists.all { it.isBlend })
+        }
+
+    @Test
+    fun leavingABlendRemovesItHereOnly() =
+        runBlocking {
+            joinedBlend("Theirs", "a")
+            sync()
+            blends().leave(library.playlists().single().id)
+            sync()
+            assertEquals(listOf(ME), server.left)
+            assertTrue(playlistsHere().isEmpty())
+            assertEquals(1, server.playlists.size)
+        }
+
+    private fun blends() = Blends(server.api, "token", ME, library, account)
+
+    private fun synced(localId: String) =
+        account.state.playlists.values
+            .first { it.localId == localId }
+
+    private fun joinedBlend(
+        name: String,
+        vararg songs: String,
+    ): ServerPlaylist {
+        val remote = server.addPlaylist(name, *songs).copy(isBlend = true)
+        server.playlists[server.playlists.lastIndex] = remote
+        server.notOwned += remote.id
+        return remote
+    }
 
     @Test
     fun songsKnownHereKeepTheirArtists() =
@@ -353,6 +427,8 @@ class AccountSyncTest {
         val playlists = mutableListOf<ServerPlaylist>()
         val history = mutableListOf<ServerPlay>()
         val notOwned = mutableSetOf<String>()
+        val left = mutableListOf<String>()
+        private val leftPlaylists = mutableSetOf<String>()
         var maxLikes = 2_000
         var maxPlaylists = 20
         var writes = 0
@@ -471,18 +547,30 @@ class AccountSyncTest {
             body: String,
         ): Pair<Int, JsonElement> {
             val ok = JsonObject(emptyMap())
-            if (method == HttpMethod.Get) return 200 to json.encodeToJsonElement(playlists.toList())
+            if (method == HttpMethod.Get) return 200 to json.encodeToJsonElement(playlists.filterNot { it.id in leftPlaylists })
             val name = { json.parseToJsonElement(body).jsonObject["name"]!!.jsonPrimitive.content }
             if (path.size == 1) {
                 if (playlists.size >= maxPlaylists) return 409 to ok
-                return 201 to json.encodeToJsonElement(addPlaylist(name()))
+                val blend = json.parseToJsonElement(body).jsonObject["is_collaborative"]?.jsonPrimitive?.content == "true"
+                val created = addPlaylist(name()).copy(isBlend = blend)
+                playlists[playlists.lastIndex] = created
+                return 201 to json.encodeToJsonElement(created)
             }
             val index = playlists.indexOfFirst { it.id == path[1] }
             if (index < 0) return 404 to ok
             val list = playlists[index]
             if (path.size == 2) {
                 if (list.id in notOwned) return 404 to ok
-                if (method == HttpMethod.Delete) playlists.removeAt(index) else playlists[index] = list.copy(name = name())
+                when {
+                    method == HttpMethod.Delete -> playlists.removeAt(index)
+                    "is_collaborative" in body -> playlists[index] = list.copy(isBlend = true)
+                    else -> playlists[index] = list.copy(name = name())
+                }
+                return 200 to ok
+            }
+            if (path[2] == "collaborators") {
+                left += path[3]
+                leftPlaylists += list.id
                 return 200 to ok
             }
             playlists[index] =

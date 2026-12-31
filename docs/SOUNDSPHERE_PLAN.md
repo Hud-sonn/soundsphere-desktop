@@ -1,7 +1,7 @@
 # Soundsphere for desktop: plan
 
 Date: 2026-12-31
-Status: Stages 1, 3 and 4 done. Stage 2 nearly done. Stage 5 (Listen Together and Blend) is next.
+Status: Stages 1, 3 and 4 done. Stage 2 nearly done. Stage 5: Listen Together and Blend done; AI Curator and new releases are left.
 Why: the owner chose to build the PC app from Metrolist 14.2.1 and move Android over later.
 
 Changelog:
@@ -10,6 +10,7 @@ Changelog:
 - 2026-12-31: removed what the Android app had already dropped: Discord, donation buttons, and GitHub and license links. Listed them below.
 - 2026-12-31: stage 3 built: the Soundsphere account beside the YouTube sign-in. Wrote down which Metrolist names stay in the code and why.
 - 2026-12-31: stage 4 built: likes, playlists, followed artists and history sync with the Soundsphere account. The code is in a private GitHub project.
+- 2026-12-31: stage 5, first half: Listen Together on our server with skip votes, Blend, and our invite links.
 
 ## The idea
 
@@ -31,7 +32,7 @@ Each stage ends with something that can be tried.
 | 6. First beta | Windows and Linux installers built on GitHub, beta note, update check | People can download it |
 | 7. Android moves here | Bring the phone app over with its data | An update keeps downloads, playlists, history and sign-in |
 
-**Left in stage 2:** our colors and font, our own version number, and invite links (moves with stage 5).
+**Left in stage 2:** our colors and font, and our own version number.
 
 **Accounts:** the app already signs in to YouTube accounts and switches between channels. The Soundsphere account in stage 3 is a second, separate sign-in beside it, as on the phone.
 
@@ -45,6 +46,15 @@ Each stage ends with something that can be tried.
 - Not synced: song order inside playlists, playlist covers made here, files on this computer, uploads, and playlists that live on YouTube.
 - The server allows 300 changes an hour, so a large first upload of likes takes several hours. It continues by itself.
 - Signing in with a different Soundsphere account adds the music on this computer to that account.
+
+**How Listen Together works:** it uses `wss://listen.soundsphere.name.ng/ws`, like the phone. Metrolist's server stays as a second choice and has no skip votes. Our two extra messages are in `listenTogetherProto/src/main/proto`, because `metroproto` belongs to Metrolist. When the PC hosts, it skips once enough guests voted.
+
+**How Blend works:** the code is in `shared/.../com/soundsphere/shared/sync/Blends.kt` and `desktopApp/.../com/soundsphere/desktop/blend`. A Blend is a synced playlist with members. Who added which song is kept in the sync file, not in the music database.
+
+- While a Blend is open, it syncs every minute. Otherwise it follows the normal 15 minutes.
+- Deleting someone else's Blend leaves it. Deleting your own removes it for everyone, as on the phone.
+- Only the owner can invite, because the server gives the link to the owner only.
+- `https` links open the website, which opens the app through `soundsphere://`. The installed launcher must list `x-scheme-handler/soundsphere`. Links can also be pasted in the search box.
 
 ## Removed, to match the Android app
 

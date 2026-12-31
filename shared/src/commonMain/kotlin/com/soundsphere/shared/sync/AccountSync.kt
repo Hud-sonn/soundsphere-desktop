@@ -42,6 +42,7 @@ data class SyncResult(
 class AccountSync(
     private val api: SoundsphereApi,
     private val token: String,
+    private val userId: String,
     private val library: SyncLibrary,
     private val likedSongs: LikedSongs,
     private val account: AccountStateAccess,
@@ -178,7 +179,8 @@ class AccountSync(
     }
 
     private suspend fun deleteOnServer(serverId: String) {
-        val deleted = ifFound { api.deletePlaylist(token, serverId) }
+        // Someone else's Blend can't be deleted, only left.
+        val deleted = ifFound { api.deletePlaylist(token, serverId) } || ifFound { api.removeBlendMember(token, serverId, userId) }
         account.update {
             it.copy(
                 playlists = it.playlists - serverId,
@@ -192,8 +194,9 @@ class AccountSync(
         if (new.isEmpty()) return
         val unclaimed = unsyncedPlaylists().toMutableList()
         for (remote in new) {
+            // Never merges with a Blend: that would show someone's own playlist to its members.
             val local =
-                unclaimed.firstOrNull { it.name.trim() == remote.name.trim() }?.also(unclaimed::remove)
+                unclaimed.firstOrNull { !remote.isBlend && it.name.trim() == remote.name.trim() }?.also(unclaimed::remove)
                     ?: LocalPlaylist(library.createPlaylist(remote.name, remote.coverUrl), remote.name, emptyList())
             syncPlaylist(remote, local, SyncedPlaylist(local.id, remote.name))
         }
@@ -221,8 +224,18 @@ class AccountSync(
     private suspend fun syncPlaylist(
         remote: ServerPlaylist,
         local: LocalPlaylist,
-        agreed: SyncedPlaylist,
+        lastAgreed: SyncedPlaylist,
     ) {
+        val agreed =
+            lastAgreed.copy(
+                isBlend = remote.isBlend,
+                addedBy =
+                    if (remote.isBlend) {
+                        remote.tracks.mapNotNull { song -> song.addedByUserId?.let { song.track.id to it } }.toMap()
+                    } else {
+                        emptyMap()
+                    },
+            )
         // Saved before any song is, so a sync that stops halfway doesn't make a second playlist.
         if (remote.id !in account.state.playlists) savePlaylist(remote.id, agreed)
         val name = syncName(remote, local, agreed)
@@ -232,7 +245,7 @@ class AccountSync(
 
         library.changePlaylistSongs(local.id, remoteSongs.filter { it.track.id in changes.addHere }, changes.removeHere)
         val onServer = serverIds.toMutableSet()
-        savePlaylist(remote.id, SyncedPlaylist(local.id, name, agreedSongs(agreed, onServer, changes)))
+        savePlaylist(remote.id, agreed.copy(name = name, songs = agreedSongs(agreed, onServer, changes)))
 
         for (songId in changes.removeFromServer) {
             val _ = ifFound { api.removePlaylistSong(token, remote.id, songId) }
@@ -249,7 +262,8 @@ class AccountSync(
                 break
             }
         }
-        savePlaylist(remote.id, SyncedPlaylist(local.id, name, onServer))
+        val addedByMe = if (remote.isBlend) (onServer - serverIds).associateWith { userId } else emptyMap()
+        savePlaylist(remote.id, agreed.copy(name = name, songs = onServer, addedBy = agreed.addedBy + addedByMe))
     }
 
     /** Before removals are sent, they stay agreed on, so they are sent again if this sync stops here. */

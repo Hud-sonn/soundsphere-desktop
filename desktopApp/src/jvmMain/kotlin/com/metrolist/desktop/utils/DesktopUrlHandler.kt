@@ -21,6 +21,9 @@ import com.metrolist.shared.utils.extractListenTogetherRoomCode
 import com.metrolist.shared.utils.isListenTogetherUrl
 import com.metrolist.shared.utils.parseYouTubePodcastId
 import com.metrolist.shared.utils.parseYouTubeUrl
+import com.soundsphere.desktop.blend.BlendDialog
+import com.soundsphere.desktop.blend.BlendState
+import com.soundsphere.shared.sharedPlaylistToken
 import java.awt.Desktop
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -60,7 +63,7 @@ object DesktopUrlHandler {
     fun canHandle(rawInput: String?): Boolean {
         if (rawInput.isNullOrBlank()) return false
         val normalized = normalizeUrl(rawInput) ?: return false
-        if (isListenTogetherUrl(normalized)) return true
+        if (isListenTogetherUrl(normalized) || sharedPlaylistToken(normalized) != null) return true
         return parseYouTubePodcastId(normalized) != null || parseYouTubeUrl(normalized) != null ||
             parseExternalMusicLink(normalized) != null
     }
@@ -121,6 +124,11 @@ object DesktopUrlHandler {
         if (roomCode != null) {
             if (!Settings.shared.listenTogetherEnabled) return
             DesktopNavigation.openListenTogetherInvitation(roomCode) { ListenTogetherState.listenTogetherManager.joinRoom(it) }
+            return
+        }
+
+        sharedPlaylistToken(url)?.let { token ->
+            BlendState.dialog = BlendDialog.Invite(token)
             return
         }
 

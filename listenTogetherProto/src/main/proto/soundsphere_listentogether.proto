@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+// Soundsphere's additions to Listen Together: guests vote to skip and the server shares the count.
+package soundsphere.listentogether;
+
+option java_package = "com.metrolist.music.listentogether.proto";
+option java_outer_classname = "SoundsphereListentogether";
+option java_multiple_files = false;
+
+message VoteSkipPayload {
+  string track_id = 1;
+}
+
+message SkipVotesPayload {
+  string track_id = 1;
+  repeated string voter_ids = 2;
+  int32 threshold = 3;
+}

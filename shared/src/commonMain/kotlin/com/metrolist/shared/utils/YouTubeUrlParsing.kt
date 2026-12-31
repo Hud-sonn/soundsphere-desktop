@@ -1,5 +1,6 @@
 package com.metrolist.shared.utils
 
+import com.soundsphere.shared.soundsphereRoomCode
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import io.ktor.http.Url
 
@@ -86,6 +87,7 @@ fun extractListenTogetherRoomCode(value: String?): String? {
             .removeSurrounding("'")
             .trim()
     if (trimmed.isEmpty()) return null
+    soundsphereRoomCode(trimmed)?.let { return it }
 
     val target =
         if (trimmed.startsWith("soundsphere://open?", ignoreCase = true)) {

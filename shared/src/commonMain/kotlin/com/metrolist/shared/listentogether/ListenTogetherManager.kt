@@ -4,6 +4,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.listen_together_location_custom
+import com.metrolist.shared.generated.resources.listen_together_location_germany
 import com.metrolist.shared.generated.resources.listen_together_location_poland
 import com.metrolist.shared.listentogether.network.ApproveJoinPayload
 import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
@@ -37,6 +38,7 @@ import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerClock
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
+import com.metrolist.shared.listentogether.network.SkipVotesPayload
 import com.metrolist.shared.listentogether.network.SuggestTrackPayload
 import com.metrolist.shared.listentogether.network.SuggestionApprovedPayload
 import com.metrolist.shared.listentogether.network.SuggestionReceivedPayload
@@ -50,17 +52,19 @@ import com.metrolist.shared.listentogether.network.UserInfo
 import com.metrolist.shared.listentogether.network.UserJoinedPayload
 import com.metrolist.shared.listentogether.network.UserLeftPayload
 import com.metrolist.shared.listentogether.network.UserReconnectedPayload
+import com.metrolist.shared.listentogether.network.VoteSkipPayload
 import com.metrolist.shared.listentogether.network.createListenTogetherMessageCodec
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.metrolist.shared.listentogether.network.roomStateHash
+import com.metrolist.shared.listentogether.toSongItem as trackInfoToSongItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.ContentUndoHints
 import com.metrolist.shared.settings.ContentUndoPage
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.utils.ShareUrls
 import com.metrolist.shared.utils.redactDiagnosticText
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
+import com.soundsphere.shared.listenInviteUrl
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.webSocketSession
@@ -69,6 +73,10 @@ import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.send
+import kotlin.concurrent.Volatile
+import kotlin.math.abs
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
@@ -104,11 +112,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
-import kotlin.concurrent.Volatile
-import kotlin.math.abs
-import kotlin.random.Random
-import kotlin.time.Duration.Companion.milliseconds
-import com.metrolist.shared.listentogether.toSongItem as trackInfoToSongItem
 
 private fun defaultListenTogetherReconnectDelayMillis(attempt: Int): Long {
     val base = (1_000L shl minOf(attempt - 1, 6)).coerceAtMost(60_000L)
@@ -161,7 +164,10 @@ class ListenTogetherManager(
     )
 
     private companion object {
-        const val DEFAULT_SERVER_URL = "wss://metroserverx.meowery.eu/ws"
+        const val DEFAULT_SERVER_URL = "wss://listen.soundsphere.name.ng/ws"
+
+        /** Metrolist's server. It doesn't know skip votes. */
+        private const val METROLIST_SERVER_URL = "wss://metroserverx.meowery.eu/ws"
         const val MAX_RECONNECT_ATTEMPTS = 15
         const val MAX_LOG_ENTRIES = 500
         const val OUTGOING_CAPACITY = 64
@@ -282,6 +288,10 @@ class ListenTogetherManager(
     val roomAuthenticated: StateFlow<Boolean> = _roomAuthenticated.asStateFlow()
     private val _failedRoomTrack = MutableStateFlow<TrackInfo?>(null)
     val failedRoomTrack: StateFlow<TrackInfo?> = _failedRoomTrack.asStateFlow()
+    private val _skipVotes = MutableStateFlow<SkipVotesPayload?>(null)
+
+    /** Votes to skip a song. They only count while that song is the current one. */
+    val skipVotes: StateFlow<SkipVotesPayload?> = _skipVotes.asStateFlow()
     private val _submittedSuggestions = MutableStateFlow<Map<String, TrackInfo>>(emptyMap())
     val submittedSuggestions: StateFlow<Map<String, TrackInfo>> = _submittedSuggestions.asStateFlow()
     private val _pendingJoinRequests = MutableStateFlow<List<ListenTogetherJoinRequest>>(emptyList())
@@ -739,6 +749,25 @@ class ListenTogetherManager(
         }
     }
 
+    /** Whether guests can vote to skip a song on the current server. */
+    val hasSkipVotes: Boolean get() = _serverUrl.value != METROLIST_SERVER_URL
+
+    /** Asks the room to skip the current song. The host's app skips once enough people did. */
+    fun voteSkip() {
+        if (_role.value != ListenTogetherRoomRole.GUEST || !_isInRoom.value || !hasSkipVotes) return
+        val trackId = _roomState.value?.currentTrack?.id ?: return
+        if (_skipVotes.value?.let { it.trackId == trackId && _userId.value in it.voterIds } == true) return
+        launchSend(MessageTypes.VOTE_SKIP, VoteSkipPayload(trackId))
+    }
+
+    private suspend fun handleSkipVotes(votes: SkipVotesPayload) {
+        _skipVotes.value = votes
+        if (_role.value != ListenTogetherRoomRole.HOST || !_isInRoom.value) return
+        if (playback.currentSong.value?.id == votes.trackId && votes.voterIds.size >= votes.threshold.coerceAtLeast(1)) {
+            playback.skipToNextFromRemote()
+        }
+    }
+
     fun suggestTrack(song: SongItem) {
         suggestTrack(song.toTrackInfo())
     }
@@ -941,7 +970,7 @@ class ListenTogetherManager(
         Settings.shared.listenTogetherBlockedUsers = persistSet(_blockedUsernames.value)
     }
 
-    fun roomLink(useParty: Boolean = false): String? = _roomState.value?.roomCode?.let { ShareUrls.party(it, useParty) }
+    fun roomLink(): String? = _roomState.value?.roomCode?.let(::listenInviteUrl)
 
     fun clearLogs() {
         _logs.value = emptyList()
@@ -1498,6 +1527,10 @@ class ListenTogetherManager(
                 if (payload is BufferWaitPayload) {
                     log(ListenTogetherLogLevel.DEBUG, presentationText.text(ListenTogetherText.BUFFER_WAIT))
                 }
+            }
+
+            MessageTypes.SKIP_VOTES -> {
+                handleSkipVotes(payload as? SkipVotesPayload ?: return)
             }
 
             MessageTypes.BUFFER_COMPLETE -> {
@@ -2587,6 +2620,7 @@ class ListenTogetherManager(
             suggestionRequests.clear()
             suggestionDecisionRequests.clear()
         }
+        _skipVotes.value = null
         _failedRoomTrack.value = null
         _pendingQueueImport.value = null
         reconnectAttempts = 0
@@ -2856,10 +2890,13 @@ class ListenTogetherManager(
 
     private fun buildServers(): List<ListenTogetherServer> {
         val metadata = customServerMetadata()
-        return listOf(ListenTogetherServer("The Meowery", DEFAULT_SERVER_URL, Res.string.listen_together_location_poland, "Nyx")) +
+        return listOf(
+            ListenTogetherServer("Soundsphere", DEFAULT_SERVER_URL, Res.string.listen_together_location_germany, "Soundsphere"),
+            ListenTogetherServer("The Meowery", METROLIST_SERVER_URL, Res.string.listen_together_location_poland, "Nyx"),
+        ) +
             parseSet(Settings.shared.listenTogetherCustomServers)
                 .filter(::isAllowedListenTogetherServerUrl)
-                .filterNot { it == DEFAULT_SERVER_URL }
+                .filterNot { it == DEFAULT_SERVER_URL || it == METROLIST_SERVER_URL }
                 .map { url ->
                     val entry = metadata[url]
                     ListenTogetherServer(entry?.name, url, Res.string.listen_together_location_custom, entry?.operator, isCustom = true)

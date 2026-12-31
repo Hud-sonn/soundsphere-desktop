@@ -25,6 +25,9 @@ import com.metrolist.shared.musiclink.parseExternalMusicLink
 import com.metrolist.shared.musiclink.playlistTarget
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.viewmodels.SearchViewModel
+import com.soundsphere.desktop.blend.BlendDialog
+import com.soundsphere.desktop.blend.BlendState
+import com.soundsphere.shared.sharedPlaylistToken
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 
@@ -79,6 +82,10 @@ object SearchState {
     fun search(query: String): Boolean {
         val normalized = query.trim()
         if (normalized.isBlank()) return false
+        sharedPlaylistToken(normalized)?.let { token ->
+            BlendState.dialog = BlendDialog.Invite(token)
+            return true
+        }
         val link = resolveDesktopSearchLink(normalized)
         if (link != null) {
             UiState.showSettings = false

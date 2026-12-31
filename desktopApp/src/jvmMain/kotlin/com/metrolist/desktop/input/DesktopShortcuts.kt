@@ -42,6 +42,7 @@ import com.metrolist.shared.ui.playback.LocalPlaybackKeyFocus
 import com.metrolist.shared.ui.playback.PlaybackKeyFocus
 import com.metrolist.shared.ui.utils.desktopScrollEvent
 import com.metrolist.shared.utils.OsUtil
+import com.soundsphere.desktop.blend.BlendState
 import dev.nucleusframework.window.ExperimentalNucleusApi
 import dev.nucleusframework.window.tao.isRepeat
 import java.awt.AWTEvent
@@ -52,10 +53,10 @@ import java.awt.KeyEventDispatcher
 import java.awt.KeyboardFocusManager
 import java.awt.Toolkit
 import java.awt.Window
+import java.awt.event.KeyEvent as AwtKeyEvent
 import java.awt.event.MouseEvent
 import java.beans.PropertyChangeListener
 import javax.swing.text.JTextComponent
-import java.awt.event.KeyEvent as AwtKeyEvent
 
 internal fun triggerSearchShortcut() {
     if (Settings.shared.floatingSearch) {
@@ -866,6 +867,7 @@ private fun isComposeModalActive(): Boolean =
         UiState.showLogViewer ||
         UiState.showTokenLogin ||
         UiState.showSoundsphereAccount ||
+        BlendState.dialog != null ||
         UiState.showFloatingSearch ||
         (UiState.showDeviceConnectPanel && UiState.isDeviceConnectPanelModal) ||
         UiState.showAppearanceSettings ||

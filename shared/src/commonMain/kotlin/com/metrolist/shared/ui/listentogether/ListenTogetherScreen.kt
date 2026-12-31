@@ -63,9 +63,9 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -101,8 +101,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -207,6 +205,9 @@ import com.metrolist.shared.generated.resources.listen_together_server_url
 import com.metrolist.shared.generated.resources.listen_together_servers
 import com.metrolist.shared.generated.resources.listen_together_settings_description
 import com.metrolist.shared.generated.resources.listen_together_share_logs
+import com.metrolist.shared.generated.resources.listen_together_skip_vote
+import com.metrolist.shared.generated.resources.listen_together_skip_voted
+import com.metrolist.shared.generated.resources.listen_together_skip_votes
 import com.metrolist.shared.generated.resources.listen_together_submitting_join
 import com.metrolist.shared.generated.resources.listen_together_suggest_tracks_to_host
 import com.metrolist.shared.generated.resources.listen_together_suggestion_approved
@@ -285,7 +286,7 @@ import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
-import com.metrolist.shared.utils.ShareUrls
+import com.soundsphere.shared.listenInviteUrl
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -1571,48 +1572,10 @@ private fun ListenTogetherRoomScreen(
         onNavigateBack = onNavigateBack,
         title = stringResource(Res.string.listen_together_room),
         actions = {
-            var isShiftPressed by remember { mutableStateOf(false) }
-            val shareParty = {
-                val link = manager.roomLink(useParty = true) ?: ShareUrls.party(roomState.roomCode, true)
-                onCopyText(copyLinkLabel, link)
-            }
-            val shareNormal = {
-                val link = manager.roomLink(useParty = false) ?: ShareUrls.party(roomState.roomCode, false)
-                onCopyText(copyLinkLabel, link)
-            }
             IconButton(
-                onClick = {
-                    if (isShiftPressed) {
-                        shareParty()
-                    } else {
-                        shareNormal()
-                    }
-                },
+                onClick = { onCopyText(copyLinkLabel, listenInviteUrl(roomState.roomCode)) },
                 shapes = IconButtonDefaults.shapes(),
-                modifier =
-                    Modifier
-                        .tvFocusHighlight(CircleShape)
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    isShiftPressed = event.keyboardModifiers.isShiftPressed
-                                }
-                            }
-                        }.pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (isShiftPressed) {
-                                        shareParty()
-                                    } else {
-                                        shareNormal()
-                                    }
-                                },
-                                onLongPress = {
-                                    shareParty()
-                                },
-                            )
-                        },
+                modifier = Modifier.tvFocusHighlight(CircleShape),
             ) {
                 Icon(MetrolistIcons.Outlined.Share, contentDescription = copyLinkLabel)
             }
@@ -1741,7 +1704,9 @@ private fun ListenTogetherRoomScreen(
                 }
                 roomState.currentTrack?.takeIf { it.id != failedTrack?.id }?.let { track ->
                     item {
-                        NowPlayingCard(track = track, positionMs = roomState.position)
+                        NowPlayingCard(track = track, positionMs = roomState.position) {
+                            if (!isHost && manager.hasSkipVotes) SkipVoteButton(manager, track.id)
+                        }
                     }
                 }
                 item {
@@ -1803,6 +1768,7 @@ private fun ListenTogetherRoomScreen(
 private fun NowPlayingCard(
     track: TrackInfo,
     positionMs: Long,
+    action: @Composable () -> Unit = {},
 ) {
     val progress = if (track.duration > 0) (positionMs.toFloat() / track.duration).coerceIn(0f, 1f) else 0f
     Surface(
@@ -1852,6 +1818,36 @@ private fun NowPlayingCard(
                             .background(MaterialTheme.colorScheme.primary),
                 )
             }
+            action()
+        }
+    }
+}
+
+@Composable
+private fun SkipVoteButton(
+    manager: ListenTogetherManager,
+    trackId: String,
+) {
+    val allVotes by manager.skipVotes.collectAsState()
+    val userId by manager.userId.collectAsState()
+    val votes = allVotes?.takeIf { it.trackId == trackId }
+    val voted = votes != null && userId in votes.voterIds
+    Row(
+        modifier = Modifier.padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedButton(onClick = manager::voteSkip, enabled = !voted, shapes = ButtonDefaults.shapes()) {
+            Icon(MetrolistIcons.Filled.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(if (voted) Res.string.listen_together_skip_voted else Res.string.listen_together_skip_vote))
+        }
+        if (votes != null) {
+            Text(
+                stringResource(Res.string.listen_together_skip_votes, votes.voterIds.size, votes.threshold),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

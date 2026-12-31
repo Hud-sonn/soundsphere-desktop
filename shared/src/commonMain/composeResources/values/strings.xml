@@ -3591,6 +3591,11 @@
     <string name="listen_together_server_name">Server name</string>
     <string name="listen_together_server_maintainer">Maintainer</string>
     <string name="listen_together_location_poland">Poland</string>
+    <string name="listen_together_location_germany">Germany</string>
+    <string name="listen_together_skip_vote">Vote to skip</string>
+    <string name="listen_together_skip_voted">You voted to skip</string>
+    <!-- Translators: %1$d is how many people voted, %2$d how many votes are needed. -->
+    <string name="listen_together_skip_votes">%1$d of %2$d votes</string>
     <string name="listen_together_location_custom">Custom</string>
     <string name="listen_together_custom_server_name">Custom server</string>
     <string name="listen_together_custom_server_maintainer">User</string>
@@ -6259,4 +6264,45 @@
     <string name="soundsphere_sync_full">Your account is full, so some music stays on this computer only.</string>
     <string name="soundsphere_sync_failed">Not everything is synced yet. We'll keep trying.</string>
     <string name="soundsphere_account_session_ended">Your sign-in ended. Sign in again.</string>
+    <!-- Translators: Blend is the name of the feature: a playlist that several people add songs to. -->
+    <string name="blend_title">Blend with friends</string>
+    <string name="blend_create_hint">One playlist that everyone in it can add songs to.</string>
+    <string name="blend_name">Blend name</string>
+    <string name="blend_from_history">Fill from my history</string>
+    <string name="blend_from_history_hint">Starts with up to 25 songs you play the most.</string>
+    <string name="blend_create">Create Blend</string>
+    <string name="blend_invite_link">Got an invite link? Paste it here</string>
+    <string name="blend_invite_link_wrong">That isn't a Soundsphere invite link.</string>
+    <string name="blend_open_link">Open invite</string>
+    <string name="blend_turn_into">Turn into a Blend</string>
+    <string name="blend_manage">Blend members</string>
+    <string name="blend_invite">Invite</string>
+    <string name="blend_invite_title">Invite to Blend</string>
+    <string name="blend_invite_owner_only">Only the owner can invite more people.</string>
+    <string name="blend_copy_link">Copy invite link</string>
+    <!-- Translators: %1$d is how many people joined, %2$d how many can. -->
+    <string name="blend_spots">%1$d of %2$d spots filled</string>
+    <plurals name="blend_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <string name="blend_live">New songs appear for everyone</string>
+    <string name="blend_owner">Owner</string>
+    <!-- Translators: %1$s is the username of the person using the app. -->
+    <string name="blend_you">%1$s (you)</string>
+    <!-- Translators: %1$s is a username. -->
+    <string name="blend_remove_member">Remove %1$s</string>
+    <string name="blend_leave">Leave Blend</string>
+    <!-- Translators: %1$s is a username. -->
+    <string name="blend_added_by">Added by %1$s</string>
+    <string name="blend_added_by_you">Added by you</string>
+    <!-- Translators: %1$s is a username. -->
+    <string name="blend_invited_by">%1$s invited you to a Blend</string>
+    <!-- Translators: %1$s is a username. -->
+    <string name="blend_by">Playlist by %1$s</string>
+    <string name="blend_join">Join Blend</string>
+    <string name="blend_join_hint">It's saved to your library. Songs you add show your name.</string>
+    <string name="blend_sign_in_to_join">Sign in to Soundsphere to join.</string>
+    <string name="blend_save_copy">Save to my library</string>
+    <string name="blend_link_gone">This invite doesn't work anymore.</string>
 </resources>

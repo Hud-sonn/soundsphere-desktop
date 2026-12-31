@@ -135,8 +135,9 @@ class SoundsphereApi(
     suspend fun createPlaylist(
         token: String,
         name: String,
+        isBlend: Boolean = false,
     ): ServerPlaylist {
-        val body = JsonObject(mapOf("name" to JsonPrimitive(name))).toString()
+        val body = JsonObject(mapOf("name" to JsonPrimitive(name), "is_collaborative" to JsonPrimitive(isBlend))).toString()
         return json.decodeFromString(send(HttpMethod.Post, "/user/playlists", token, body))
     }
 
@@ -173,6 +174,49 @@ class SoundsphereApi(
         songId: String,
     ) {
         send(HttpMethod.Delete, "/user/playlists/${playlistId.encodeURLPathPart()}/tracks/${songId.encodeURLPathPart()}", token)
+    }
+
+    // ===== Blend =====
+
+    suspend fun makeBlend(
+        token: String,
+        playlistId: String,
+    ) {
+        val body = JsonObject(mapOf("is_collaborative" to JsonPrimitive(true))).toString()
+        send(HttpMethod.Put, "/user/playlists/${playlistId.encodeURLPathPart()}", token, body)
+    }
+
+    suspend fun shareToken(
+        token: String,
+        playlistId: String,
+    ): String {
+        val answer = send(HttpMethod.Post, "/user/playlists/${playlistId.encodeURLPathPart()}/share", token)
+        return json.decodeFromString<ShareToken>(answer).token
+    }
+
+    suspend fun blendMembers(
+        token: String,
+        playlistId: String,
+    ): List<BlendMember> =
+        json.decodeFromString<BlendMembers>(get("/user/playlists/${playlistId.encodeURLPathPart()}/collaborators", token)).collaborators
+
+    suspend fun removeBlendMember(
+        token: String,
+        playlistId: String,
+        userId: String,
+    ) {
+        val path = "/user/playlists/${playlistId.encodeURLPathPart()}/collaborators/${userId.encodeURLPathPart()}"
+        send(HttpMethod.Delete, path, token)
+    }
+
+    suspend fun sharedPlaylist(shareToken: String): SharedPlaylist =
+        json.decodeFromString(call("/share/playlists/${shareToken.encodeURLPathPart()}", HttpMethod.Get) {})
+
+    suspend fun joinBlend(
+        token: String,
+        shareToken: String,
+    ) {
+        send(HttpMethod.Post, "/share/playlists/${shareToken.encodeURLPathPart()}/join", token)
     }
 
     suspend fun history(token: String): List<ServerPlay> = json.decodeFromString<ServerHistory>(get("/user/history", token)).history

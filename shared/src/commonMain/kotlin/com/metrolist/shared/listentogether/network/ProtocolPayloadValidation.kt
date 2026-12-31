@@ -62,6 +62,8 @@ internal fun payloadMatchesMessageType(
         MessageTypes.ACK -> payload == null
         MessageTypes.SERVER_RESTARTING -> payload is ServerRestartingPayload
         MessageTypes.SUGGESTION_SUBMITTED -> payload is SuggestionSubmittedPayload
+        MessageTypes.VOTE_SKIP -> payload is VoteSkipPayload
+        MessageTypes.SKIP_VOTES -> payload is SkipVotesPayload
         else -> false
     }
 
@@ -107,6 +109,8 @@ internal val knownMessageTypes =
         MessageTypes.ACK,
         MessageTypes.SERVER_RESTARTING,
         MessageTypes.SUGGESTION_SUBMITTED,
+        MessageTypes.VOTE_SKIP,
+        MessageTypes.SKIP_VOTES,
     )
 
 internal val payloadlessMessageTypes = setOf(MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.ACK)

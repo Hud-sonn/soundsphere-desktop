@@ -6,6 +6,7 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.onArtistSubscriptionChangedByUser
 import com.metrolist.shared.youtube.logging.YtLogger
 import com.soundsphere.shared.account.HTTP_UNAUTHORIZED
+import com.soundsphere.shared.account.SharedPlaylist
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.account.SoundsphereApiException
 import kotlinx.coroutines.CancellationException
@@ -13,10 +14,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -25,6 +28,9 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -45,6 +51,8 @@ private val failedInterval = 5.minutes
 /** At least this long between syncs that nobody asked for. */
 private val shortestInterval = 20.seconds
 
+class NotSignedInException : Exception()
+
 enum class SyncProblem { OFFLINE, ACCOUNT_FULL, FAILED }
 
 data class SyncStatus(
@@ -63,6 +71,7 @@ class SoundsphereSync(
     private val json = Json { ignoreUnknownKeys = true }
     private val library = SyncLibrary(database)
     private val states = MutableStateFlow(load())
+    private val lock = Mutex()
     private val requests = Channel<Unit>(Channel.CONFLATED)
     private val changesHere = Channel<Unit>(Channel.CONFLATED)
     private val _status = MutableStateFlow(SyncStatus())
@@ -129,13 +138,10 @@ class SoundsphereSync(
         _status.update { it.copy(running = true) }
         val problem =
             try {
-                val account =
-                    object : AccountStateAccess {
-                        override val state get() = stateOf(userId)
-
-                        override fun update(change: (AccountSyncState) -> AccountSyncState) = update(userId, change)
+                val result =
+                    lock.withLock {
+                        AccountSync(SoundsphereAccount.api, token, userId, library, AppLikedSongs, accountAccess(userId)).run()
                     }
-                val result = AccountSync(SoundsphereAccount.api, token, library, AppLikedSongs, account).run()
                 update(userId) { it.copy(lastSyncedAt = Clock.System.now().toEpochMilliseconds()) }
                 SyncProblem.ACCOUNT_FULL.takeIf { result.accountFull }
             } catch (e: CancellationException) {
@@ -150,6 +156,61 @@ class SoundsphereSync(
             }
         _status.value = SyncStatus(lastSyncedAt = stateOf(userId).lastSyncedAt, problem = problem)
     }
+
+    /** The Blend that a playlist here belongs to, or null while it isn't one. */
+    fun blend(localId: String): Flow<SyncedPlaylist?> =
+        combine(states, snapshotFlow { SoundsphereAccount.profile?.id }) { state, userId ->
+            state.accounts[userId]
+                ?.playlists
+                ?.values
+                ?.firstOrNull { it.isBlend && it.localId == localId }
+        }.distinctUntilChanged()
+
+    /** Runs [action] between syncs, then syncs its result. Throws [NotSignedInException] without an account. */
+    suspend fun <T> changeBlends(action: suspend Blends.() -> T): T {
+        val result = blends { lock.withLock { action() } }
+        syncNow()
+        return result
+    }
+
+    /** For questions to the server that change nothing here. */
+    suspend fun <T> blends(action: suspend Blends.() -> T): T {
+        val userId = SoundsphereAccount.profile?.id ?: throw NotSignedInException()
+        val token = SoundsphereAccount.token ?: throw NotSignedInException()
+        return withContext(Dispatchers.IO) {
+            try {
+                Blends(SoundsphereAccount.api, token, userId, library, accountAccess(userId)).action()
+            } catch (e: SoundsphereApiException) {
+                if (e.status == HTTP_UNAUTHORIZED) SoundsphereAccount.sessionRefused(token)
+                throw e
+            }
+        }
+    }
+
+    /** Joins a Blend and returns its id here once its songs have arrived. */
+    suspend fun joinBlend(
+        shared: SharedPlaylist,
+        shareToken: String,
+    ): String? {
+        blends { lock.withLock { join(shared, shareToken) } }
+        SoundsphereAccount.profile?.id?.let { sync(it) }
+        return blends { localId(shared.id) }
+    }
+
+    /** Saves a copy of a shared playlist that isn't a Blend. Works without an account. */
+    suspend fun saveCopy(shared: SharedPlaylist): String =
+        withContext(Dispatchers.IO) {
+            val localId = library.createPlaylist(shared.name, shared.coverUrl)
+            library.changePlaylistSongs(localId, shared.tracks.sortedBy { it.position }, emptySet())
+            localId
+        }
+
+    private fun accountAccess(userId: String) =
+        object : AccountStateAccess {
+            override val state get() = stateOf(userId)
+
+            override fun update(change: (AccountSyncState) -> AccountSyncState) = update(userId, change)
+        }
 
     private fun changedHere(change: (AccountSyncState) -> AccountSyncState) {
         SoundsphereAccount.profile?.id?.let { update(it, change) }

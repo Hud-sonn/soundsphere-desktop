@@ -24,6 +24,7 @@ object MessageTypes {
     const val SUGGEST_TRACK = "suggest_track"
     const val APPROVE_SUGGESTION = "approve_suggestion"
     const val REJECT_SUGGESTION = "reject_suggestion"
+    const val VOTE_SKIP = "vote_skip"
     const val CLIENT_CAPABILITIES = "client_capabilities"
 
     const val ROOM_CREATED = "room_created"
@@ -50,6 +51,7 @@ object MessageTypes {
     const val ACK = "ack"
     const val SERVER_RESTARTING = "server_restarting"
     const val SUGGESTION_SUBMITTED = "suggestion_submitted"
+    const val SKIP_VOTES = "skip_votes"
 }
 
 object ProtocolFeatures {
@@ -409,3 +411,16 @@ internal fun validateRoomResponse(
     require(roomCode.isNotBlank() && userId.isNotBlank() && state.hostId.isNotBlank()) { "Missing room identifiers" }
     require(state.roomCode == roomCode) { "Room state does not match response" }
 }
+
+// Soundsphere's own addition: guests vote and the host's app skips once enough did.
+@Serializable
+data class VoteSkipPayload(
+    @SerialName("track_id") val trackId: String,
+)
+
+@Serializable
+data class SkipVotesPayload(
+    @SerialName("track_id") val trackId: String,
+    @SerialName("voter_ids") val voterIds: List<String>,
+    val threshold: Int,
+)

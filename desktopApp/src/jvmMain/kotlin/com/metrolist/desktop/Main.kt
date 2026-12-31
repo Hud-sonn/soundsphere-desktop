@@ -190,9 +190,9 @@ import com.metrolist.shared.crash.redactCrashReport
 import com.metrolist.shared.db.DatabaseDowngradeException
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.app_icon
 import com.metrolist.shared.generated.resources.action_login
 import com.metrolist.shared.generated.resources.action_not_now
+import com.metrolist.shared.generated.resources.app_icon
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.continue_playback_message
@@ -266,10 +266,31 @@ import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.youtube.di.sharedModule
 import com.soundsphere.desktop.account.SoundsphereAccountDialog
 import com.soundsphere.desktop.account.desktopSync
+import com.soundsphere.desktop.account.useAccountNameInRooms
 import com.soundsphere.desktop.account.soundsphereServerUrls
+import com.soundsphere.desktop.blend.BlendDialogs
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.account.SoundsphereApi
 import dev.nucleusframework.core.runtime.NucleusApp
+import java.awt.Color as AwtColor
+import java.awt.Desktop
+import java.awt.GraphicsEnvironment
+import java.awt.Toolkit
+import java.awt.desktop.AppReopenedListener
+import java.awt.event.HierarchyEvent
+import java.awt.event.HierarchyListener
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
+import java.io.File
+import java.lang.management.ManagementFactory
+import java.nio.file.Files
+import java.nio.file.Path
+import java.sql.DriverManager
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.swing.JOptionPane
+import javax.swing.SwingUtilities
+import kotlin.coroutines.resume
+import kotlin.system.exitProcess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -293,25 +314,6 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import sun.misc.Signal
 import sun.misc.SignalHandler
-import java.awt.Desktop
-import java.awt.GraphicsEnvironment
-import java.awt.Toolkit
-import java.awt.desktop.AppReopenedListener
-import java.awt.event.HierarchyEvent
-import java.awt.event.HierarchyListener
-import java.awt.event.WindowAdapter
-import java.awt.event.WindowEvent
-import java.io.File
-import java.lang.management.ManagementFactory
-import java.nio.file.Files
-import java.nio.file.Path
-import java.sql.DriverManager
-import java.util.concurrent.atomic.AtomicBoolean
-import javax.swing.JOptionPane
-import javax.swing.SwingUtilities
-import kotlin.coroutines.resume
-import kotlin.system.exitProcess
-import java.awt.Color as AwtColor
 
 @Composable
 fun DesktopWindowScope.App(
@@ -467,6 +469,7 @@ private fun DesktopWindowScope.AppContent(
                     },
                 )
             }
+            BlendDialogs()
             PopupVisibility(visible = UiState.showSoundsphereAccount) {
                 SoundsphereAccountDialog(onDismiss = { UiState.showSoundsphereAccount = false })
             }
@@ -1305,6 +1308,7 @@ private fun runDesktopApp(args: Array<String>) {
         SoundsphereAccount.configure(SoundsphereApi(soundsphereServerUrls()))
         applicationScope.launch { SoundsphereAccount.keepSessionFresh() }
         desktopSync.start()
+        useAccountNameInRooms()
         PlayerState.onDependenciesReady()
         if (!settings.credentialsPending || (!isLinux && !OsUtil.isMac)) {
             PlayerState.onSessionReady()

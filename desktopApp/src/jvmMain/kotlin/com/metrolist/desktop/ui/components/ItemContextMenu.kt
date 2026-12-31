@@ -93,6 +93,7 @@ import com.metrolist.desktop.utils.exportCollection
 import com.metrolist.shared.api.playlistSongs
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.collectionPlayCounts
+import com.metrolist.shared.db.entities.toSongItem as localSongItem
 import com.metrolist.shared.db.loadAndCachePlaylist
 import com.metrolist.shared.db.refreshHistoryPlaylist
 import com.metrolist.shared.generated.resources.Res
@@ -194,6 +195,7 @@ import com.metrolist.shared.ui.screens.PendingCollectionPlayState
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.utils.CollectionExportFormat
 import com.metrolist.shared.utils.ShareUrls
+import com.soundsphere.desktop.blend.blendMenuActions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -204,7 +206,6 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
-import com.metrolist.shared.db.entities.toSongItem as localSongItem
 
 private val sharedMenuPlayState = PendingCollectionPlayState()
 private val sharedMenuQueueAdditions = MenuQueueAdditionCoordinator()
@@ -634,7 +635,7 @@ fun PlaylistContextMenu(
             onSelect = onSelect,
             onEdit = onEdit,
             onDelete = onDelete,
-            additionalActions = additionalActions,
+            additionalActions = additionalActions + blendMenuActions(playlist, onDismiss),
         )
     }
     PopupContent(removal.pendingIds) { ids ->

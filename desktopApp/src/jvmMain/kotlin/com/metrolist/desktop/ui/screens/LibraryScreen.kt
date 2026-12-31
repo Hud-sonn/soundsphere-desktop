@@ -78,6 +78,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_cannot_be_undone
 import com.metrolist.shared.generated.resources.artist
 import com.metrolist.shared.generated.resources.artists
+import com.metrolist.shared.generated.resources.blend_title
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.create_playlist
@@ -144,6 +145,8 @@ import com.metrolist.shared.ui.screens.localizedHiddenLibraryItem
 import com.metrolist.shared.ui.screens.rememberLibrarySearchScrollState
 import com.metrolist.shared.ui.theme.MdSpacing
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
+import com.soundsphere.desktop.blend.BlendDialog
+import com.soundsphere.desktop.blend.BlendState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -455,15 +458,23 @@ fun LibraryScreen(
                     DropdownMenuItem(
                         modifier = Modifier.navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(0, 2).shape,
+                        shape = groupedMenuItemShapes(0, 3).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             showCreateDialog = true
                         },
                     )
                     DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.blend_title)) },
+                        shape = groupedMenuItemShapes(1, 3).shape,
+                        onClick = {
+                            showNewPlaylistMenu = false
+                            BlendState.openSignedIn(BlendDialog.Create)
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(Res.string.import_playlist)) },
-                        shape = groupedMenuItemShapes(1, 2).shape,
+                        shape = groupedMenuItemShapes(2, 3).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             UiState.openPlaylistImportRequested = true

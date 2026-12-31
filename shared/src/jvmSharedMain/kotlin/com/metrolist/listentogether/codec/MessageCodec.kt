@@ -6,6 +6,7 @@
 package com.metrolist.listentogether.codec
 
 import com.metrolist.music.listentogether.proto.Listentogether
+import com.metrolist.music.listentogether.proto.SoundsphereListentogether
 import com.metrolist.shared.listentogether.network.ApproveJoinPayload
 import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
 import com.metrolist.shared.listentogether.network.BufferCompletePayload
@@ -35,6 +36,7 @@ import com.metrolist.shared.listentogether.network.RoomCreatedPayload
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
+import com.metrolist.shared.listentogether.network.SkipVotesPayload
 import com.metrolist.shared.listentogether.network.SuggestTrackPayload
 import com.metrolist.shared.listentogether.network.SuggestionApprovedPayload
 import com.metrolist.shared.listentogether.network.SuggestionReceivedPayload
@@ -48,6 +50,7 @@ import com.metrolist.shared.listentogether.network.UserInfo
 import com.metrolist.shared.listentogether.network.UserJoinedPayload
 import com.metrolist.shared.listentogether.network.UserLeftPayload
 import com.metrolist.shared.listentogether.network.UserReconnectedPayload
+import com.metrolist.shared.listentogether.network.VoteSkipPayload
 import com.metrolist.shared.listentogether.network.knownMessageTypes
 import com.metrolist.shared.listentogether.network.payloadMatchesMessageType
 import com.metrolist.shared.listentogether.network.payloadlessMessageTypes
@@ -307,6 +310,22 @@ class MessageCodec(
                     .newBuilder()
                     .setSuggestionId(payload.suggestionId)
                     .setTrackInfo(trackInfoToProto(payload.trackInfo))
+                    .build()
+            }
+
+            is VoteSkipPayload -> {
+                SoundsphereListentogether.VoteSkipPayload
+                    .newBuilder()
+                    .setTrackId(payload.trackId)
+                    .build()
+            }
+
+            is SkipVotesPayload -> {
+                SoundsphereListentogether.SkipVotesPayload
+                    .newBuilder()
+                    .setTrackId(payload.trackId)
+                    .addAllVoterIds(payload.voterIds)
+                    .setThreshold(payload.threshold)
                     .build()
             }
 
@@ -737,6 +756,15 @@ class MessageCodec(
             MessageTypes.SUGGESTION_SUBMITTED -> {
                 val pb = Listentogether.SuggestionSubmittedPayload.parseFrom(payloadBytes)
                 SuggestionSubmittedPayload(pb.suggestionId, protoToTrackInfo(pb.trackInfo))
+            }
+
+            MessageTypes.VOTE_SKIP -> {
+                VoteSkipPayload(SoundsphereListentogether.VoteSkipPayload.parseFrom(payloadBytes).trackId)
+            }
+
+            MessageTypes.SKIP_VOTES -> {
+                val pb = SoundsphereListentogether.SkipVotesPayload.parseFrom(payloadBytes)
+                SkipVotesPayload(pb.trackId, pb.voterIdsList, pb.threshold)
             }
 
             else -> {

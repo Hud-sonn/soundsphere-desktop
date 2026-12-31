@@ -1,11 +1,13 @@
 package com.metrolist.shared.listentogether
 
+import com.soundsphere.shared.soundsphereRoomCode
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 
 private val roomCodePattern = Regex("^[A-Za-z0-9]{8}$")
 
 fun parseListenTogetherInvitation(value: String): String? {
+    soundsphereRoomCode(value)?.let { return it }
     val uri = runCatching { Url(value) }.getOrNull() ?: return null
     val code =
         when {
