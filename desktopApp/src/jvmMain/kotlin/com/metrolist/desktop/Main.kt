@@ -266,8 +266,9 @@ import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.youtube.di.sharedModule
 import com.soundsphere.desktop.account.SoundsphereAccountDialog
 import com.soundsphere.desktop.account.desktopSync
-import com.soundsphere.desktop.account.useAccountNameInRooms
 import com.soundsphere.desktop.account.soundsphereServerUrls
+import com.soundsphere.desktop.account.useAccountNameInRooms
+import com.soundsphere.desktop.ai.AiPlaylistDialog
 import com.soundsphere.desktop.blend.BlendDialogs
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.account.SoundsphereApi
@@ -470,6 +471,7 @@ private fun DesktopWindowScope.AppContent(
                 )
             }
             BlendDialogs()
+            AiPlaylistDialog()
             PopupVisibility(visible = UiState.showSoundsphereAccount) {
                 SoundsphereAccountDialog(onDismiss = { UiState.showSoundsphereAccount = false })
             }

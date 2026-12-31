@@ -112,3 +112,24 @@ data class ServerPlay(
 internal data class ServerHistory(
     val history: List<ServerPlay>,
 )
+
+@Serializable
+internal data class GeneratedPlaylist(
+    val tracks: List<ServerSong> = emptyList(),
+)
+
+@Serializable
+internal data class ArtistReleases(
+    val releases: List<ArtistRelease> = emptyList(),
+)
+
+/** A release by a followed artist. It comes from a music store, so it has no YouTube address. */
+@Serializable
+data class ArtistRelease(
+    @SerialName("artist_name") val artist: String = "",
+    val title: String = "",
+    val source: String = "",
+    @SerialName("source_id") val sourceId: String = "",
+    @SerialName("release_date") val date: String? = null,
+    val artwork: String? = null,
+)

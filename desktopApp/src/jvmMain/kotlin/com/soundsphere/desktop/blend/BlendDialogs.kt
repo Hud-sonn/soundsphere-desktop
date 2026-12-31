@@ -15,7 +15,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -35,13 +34,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,35 +73,27 @@ import com.metrolist.shared.generated.resources.blend_sign_in_to_join
 import com.metrolist.shared.generated.resources.blend_spots
 import com.metrolist.shared.generated.resources.blend_title
 import com.metrolist.shared.generated.resources.blend_you
-import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.retry
-import com.metrolist.shared.generated.resources.soundsphere_account_failed
-import com.metrolist.shared.generated.resources.soundsphere_account_offline
 import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.soundsphere.desktop.account.desktopSync
+import com.soundsphere.desktop.ui.BusyButton
+import com.soundsphere.desktop.ui.DialogHeading
+import com.soundsphere.desktop.ui.Problem
+import com.soundsphere.desktop.ui.Request
+import com.soundsphere.desktop.ui.SmallText
+import com.soundsphere.desktop.ui.rememberRequest
 import com.soundsphere.shared.account.BlendMember
 import com.soundsphere.shared.account.SharedPlaylist
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.account.SoundsphereApiException
 import com.soundsphere.shared.sharedPlaylistToken
 import com.soundsphere.shared.sync.MAX_BLEND_GUESTS
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.io.IOException
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private const val HTTP_NOT_FOUND = 404
 private const val MAX_NAME = 100
 private const val SONGS_SHOWN = 5
-
-suspend fun blendProblem(error: Exception): String =
-    when (error) {
-        is SoundsphereApiException -> error.detail ?: getString(Res.string.soundsphere_account_failed)
-        is IOException -> getString(Res.string.soundsphere_account_offline)
-        else -> getString(Res.string.soundsphere_account_failed)
-    }
 
 @Composable
 fun BlendDialogs() {
@@ -134,39 +122,6 @@ fun BlendDialogs() {
     }
 }
 
-/** Runs one request at a time and keeps what went wrong. */
-private class Request(
-    private val launch: (suspend () -> Unit) -> Unit,
-) {
-    var busy by mutableStateOf(false)
-        private set
-    var problem by mutableStateOf<String?>(null)
-        private set
-
-    fun run(action: suspend () -> Unit) {
-        if (busy) return
-        busy = true
-        problem = null
-        launch {
-            try {
-                action()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                problem = blendProblem(e)
-            } finally {
-                busy = false
-            }
-        }
-    }
-}
-
-@Composable
-private fun rememberRequest(): Request {
-    val scope = rememberCoroutineScope()
-    return remember { Request { action -> scope.launch { action() } } }
-}
-
 @Composable
 private fun CreateContent(onDismiss: () -> Unit) {
     val request = rememberRequest()
@@ -189,7 +144,7 @@ private fun CreateContent(onDismiss: () -> Unit) {
         if (token == null) linkIsWrong = true else BlendState.dialog = BlendDialog.Invite(token)
     }
 
-    DialogHeading(stringResource(Res.string.blend_title), stringResource(Res.string.blend_create_hint), onDismiss)
+    BlendHeading(stringResource(Res.string.blend_title), stringResource(Res.string.blend_create_hint), onDismiss)
     OutlinedTextField(
         value = name,
         onValueChange = { name = it.take(MAX_NAME) },
@@ -251,7 +206,7 @@ private fun ColumnScope.MembersContent(
 
     val isOwner = members.orEmpty().any { it.isOwner && it.isSelf }
     val title = if (isOwner) Res.string.blend_invite_title else Res.string.blend_manage
-    DialogHeading(stringResource(title), stringResource(Res.string.blend_create_hint), onDismiss)
+    BlendHeading(stringResource(title), stringResource(Res.string.blend_create_hint), onDismiss)
     if (members == null) {
         LoadingOrProblem(loading) { loading.run { BlendState.refreshMembers(playlistId) } }
         return
@@ -339,13 +294,13 @@ private fun ColumnScope.InviteContent(
 
     val playlist = shared
     if (playlist == null) {
-        DialogHeading(stringResource(Res.string.blend_title), null, onDismiss)
+        BlendHeading(stringResource(Res.string.blend_title), null, onDismiss)
         if (gone) Text(stringResource(Res.string.blend_link_gone)) else LoadingOrProblem(loading, ::load)
         return
     }
     val owner = playlist.owner.username
     val subtitle = if (playlist.isBlend) Res.string.blend_invited_by else Res.string.blend_by
-    DialogHeading(playlist.name, if (owner.isBlank()) null else stringResource(subtitle, owner), onDismiss)
+    BlendHeading(playlist.name, if (owner.isBlank()) null else stringResource(subtitle, owner), onDismiss)
     SongList(playlist)
     if (playlist.isBlend) SmallText(stringResource(Res.string.blend_join_hint))
     Problem(request.problem)
@@ -384,26 +339,6 @@ private fun SongList(playlist: SharedPlaylist) {
 }
 
 @Composable
-private fun DialogHeading(
-    title: String,
-    subtitle: String?,
-    onDismiss: () -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-        BlendMark(Modifier.size(40.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
-            Icon(MetrolistIcons.Outlined.Close, contentDescription = stringResource(Res.string.close))
-        }
-    }
-}
-
-@Composable
 private fun ColumnScope.LoadingOrProblem(
     request: Request,
     onRetry: () -> Unit,
@@ -417,29 +352,8 @@ private fun ColumnScope.LoadingOrProblem(
 }
 
 @Composable
-private fun BusyButton(
-    label: String,
-    busy: Boolean,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Button(onClick = onClick, enabled = enabled && !busy, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
-        if (busy) LoadingIndicator(Modifier.size(24.dp)) else Text(label)
-    }
-}
-
-@Composable
-private fun Problem(text: String?) {
-    if (text == null) return
-    Text(
-        text,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
-}
-
-@Composable
-private fun SmallText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
+private fun BlendHeading(
+    title: String,
+    subtitle: String?,
+    onDismiss: () -> Unit,
+) = DialogHeading(title, subtitle, onDismiss) { BlendMark(Modifier.size(40.dp)) }

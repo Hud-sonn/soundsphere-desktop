@@ -2,6 +2,7 @@ package com.soundsphere.shared.account
 
 import com.metrolist.shared.network.createHttpClient
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.request
@@ -13,13 +14,19 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
+import kotlin.concurrent.Volatile
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.io.IOException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+
+private const val AI_CONSENT_SETTING = "ai_playlist_consent"
 
 @Serializable
 data class SoundsphereProfile(
@@ -46,6 +53,9 @@ class SoundsphereApi(
     private val baseUrls: List<String>,
     private val client: HttpClient = createHttpClient(),
 ) {
+    @Volatile
+    private var lastReached: String? = null
+
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -228,6 +238,34 @@ class SoundsphereApi(
         send(HttpMethod.Post, "/user/history", token, json.encodeToString(play))
     }
 
+    // ===== AI playlists =====
+
+    suspend fun agreedToAiPlaylists(token: String): Boolean =
+        (settings(token)[AI_CONSENT_SETTING] as? JsonPrimitive)?.booleanOrNull == true
+
+    suspend fun agreeToAiPlaylists(token: String) {
+        // The server replaces all settings at once, and the phone keeps its own in there too.
+        val settings = JsonObject(settings(token) + (AI_CONSENT_SETTING to JsonPrimitive(true)))
+        send(HttpMethod.Put, "/user/settings", token, JsonObject(mapOf("settings" to settings)).toString())
+    }
+
+    private suspend fun settings(token: String): JsonObject =
+        (json.parseToJsonElement(get("/user/settings", token)) as? JsonObject)?.get("settings") as? JsonObject ?: JsonObject(emptyMap())
+
+    /** Takes up to a minute or two. Every answer counts towards the daily limit, so it is asked only once. */
+    suspend fun generatePlaylist(
+        token: String,
+        prompt: String,
+    ): List<ServerSong> {
+        val body = JsonObject(mapOf("prompt" to JsonPrimitive(prompt))).toString()
+        val answer = send(HttpMethod.Post, "/ai/generate-playlist", token, body, onceWithin = 150.seconds)
+        return json.decodeFromString<GeneratedPlaylist>(answer).tracks
+    }
+
+    /** New releases of the followed artists, newest first. */
+    suspend fun releases(token: String): List<ArtistRelease> =
+        json.decodeFromString<ArtistReleases>(get("/feed/releases", token)).releases
+
     private suspend fun get(
         path: String,
         token: String,
@@ -238,8 +276,9 @@ class SoundsphereApi(
         path: String,
         token: String,
         body: String? = null,
+        onceWithin: Duration? = null,
     ): String =
-        call(path, method) {
+        call(path, method, onceWithin) {
             header(HttpHeaders.Authorization, "Bearer $token")
             if (body != null) {
                 contentType(ContentType.Application.Json)
@@ -259,20 +298,29 @@ class SoundsphereApi(
     private suspend fun call(
         path: String,
         method: HttpMethod,
+        onceWithin: Duration? = null,
         configure: HttpRequestBuilder.() -> Unit,
     ): String {
         var unreachable: IOException? = null
-        for (baseUrl in baseUrls) {
+        val candidates = if (onceWithin == null) baseUrls else listOf(lastReached ?: baseUrls.first())
+        for (baseUrl in candidates) {
             val response =
                 try {
                     client.request(baseUrl + path) {
                         this.method = method
+                        if (onceWithin != null) {
+                            timeout {
+                                requestTimeoutMillis = onceWithin.inWholeMilliseconds
+                                socketTimeoutMillis = onceWithin.inWholeMilliseconds
+                            }
+                        }
                         configure()
                     }
                 } catch (e: IOException) {
                     unreachable = e
                     continue
                 }
+            lastReached = baseUrl
             val text = response.bodyAsText()
             if (response.status.isSuccess()) return text
             throw SoundsphereApiException(response.status.value, errorDetail(text))

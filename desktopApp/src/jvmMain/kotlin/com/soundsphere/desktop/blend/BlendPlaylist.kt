@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.content.PlaylistAlbumState
-import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.generated.resources.Res
@@ -46,15 +45,19 @@ import com.metrolist.shared.generated.resources.blend_manage
 import com.metrolist.shared.generated.resources.blend_members
 import com.metrolist.shared.generated.resources.blend_title
 import com.metrolist.shared.generated.resources.blend_turn_into
+import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.Navigator
 import com.metrolist.shared.ui.navigation.Screen
 import com.soundsphere.desktop.account.desktopSync
+import com.soundsphere.desktop.ui.serverProblem
 import com.soundsphere.shared.account.BlendMember
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.sync.SyncedPlaylist
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -67,8 +70,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 
 private const val AVATARS_SHOWN = 5
 private val openBlendInterval = 1.minutes
@@ -229,7 +230,7 @@ private fun turnIntoBlend(playlistId: String) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            AppState.snackbarHostState.showSnackbar(blendProblem(e))
+            AppState.snackbarHostState.showSnackbar(serverProblem(e))
         }
     }
 }

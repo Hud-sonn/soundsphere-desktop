@@ -76,6 +76,7 @@ import com.metrolist.desktop.utils.readPlaylistCover
 import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_cannot_be_undone
+import com.metrolist.shared.generated.resources.ai_playlist_title
 import com.metrolist.shared.generated.resources.artist
 import com.metrolist.shared.generated.resources.artists
 import com.metrolist.shared.generated.resources.blend_title
@@ -145,6 +146,7 @@ import com.metrolist.shared.ui.screens.localizedHiddenLibraryItem
 import com.metrolist.shared.ui.screens.rememberLibrarySearchScrollState
 import com.metrolist.shared.ui.theme.MdSpacing
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
+import com.soundsphere.desktop.ai.AiPlaylists
 import com.soundsphere.desktop.blend.BlendDialog
 import com.soundsphere.desktop.blend.BlendState
 import kotlinx.coroutines.Dispatchers
@@ -458,7 +460,7 @@ fun LibraryScreen(
                     DropdownMenuItem(
                         modifier = Modifier.navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(0, 3).shape,
+                        shape = groupedMenuItemShapes(0, 4).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             showCreateDialog = true
@@ -466,15 +468,23 @@ fun LibraryScreen(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.blend_title)) },
-                        shape = groupedMenuItemShapes(1, 3).shape,
+                        shape = groupedMenuItemShapes(1, 4).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             BlendState.openSignedIn(BlendDialog.Create)
                         },
                     )
                     DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.ai_playlist_title)) },
+                        shape = groupedMenuItemShapes(2, 4).shape,
+                        onClick = {
+                            showNewPlaylistMenu = false
+                            AiPlaylists.open()
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(Res.string.import_playlist)) },
-                        shape = groupedMenuItemShapes(2, 3).shape,
+                        shape = groupedMenuItemShapes(3, 4).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             UiState.openPlaylistImportRequested = true

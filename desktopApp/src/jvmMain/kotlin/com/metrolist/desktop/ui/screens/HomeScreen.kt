@@ -75,11 +75,15 @@ import com.metrolist.shared.ui.screens.homeContentText
 import com.metrolist.shared.ui.screens.pageKey
 import com.metrolist.shared.ui.screens.toHomeSection
 import com.metrolist.shared.ui.theme.MdSpacing
+import com.soundsphere.desktop.releases.LoadReleaseRadar
+import com.soundsphere.desktop.releases.ReleaseRadar
+import com.soundsphere.desktop.releases.ReleaseRadarShelf
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun HomeScreen() {
     val uiState = HomeState.uiState
+    LoadReleaseRadar()
     val listState = rememberLazyListState()
     val contextMenu = rememberCursorContextMenuState()
     var selectedMenuItem by remember { mutableStateOf<YTItem?>(null) }
@@ -164,6 +168,9 @@ fun HomeScreen() {
                             }
                         }
                     }
+                }
+                if (uiState.selectedChip == null && ReleaseRadar.releases.isNotEmpty()) {
+                    item(key = "release_radar") { ReleaseRadarShelf() }
                 }
                 if (uiState.isContentLoading) {
                     item(key = "home_loading") {

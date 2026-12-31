@@ -1,7 +1,7 @@
 # Soundsphere for desktop: plan
 
 Date: 2026-12-31
-Status: Stages 1, 3 and 4 done. Stage 2 nearly done. Stage 5: Listen Together and Blend done; AI Curator and new releases are left.
+Status: Stages 1, 3, 4 and 5 done. Left before the beta (stage 6): our colors, font and version number from stage 2.
 Why: the owner chose to build the PC app from Metrolist 14.2.1 and move Android over later.
 
 Changelog:
@@ -11,6 +11,7 @@ Changelog:
 - 2026-12-31: stage 3 built: the Soundsphere account beside the YouTube sign-in. Wrote down which Metrolist names stay in the code and why.
 - 2026-12-31: stage 4 built: likes, playlists, followed artists and history sync with the Soundsphere account. The code is in a private GitHub project.
 - 2026-12-31: stage 5, first half: Listen Together on our server with skip votes, Blend, and our invite links.
+- 2026-12-31: stage 5 finished: playlists made with AI, and new releases of followed artists on Home.
 
 ## The idea
 

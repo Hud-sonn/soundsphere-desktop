@@ -42,6 +42,7 @@ import com.metrolist.shared.ui.playback.LocalPlaybackKeyFocus
 import com.metrolist.shared.ui.playback.PlaybackKeyFocus
 import com.metrolist.shared.ui.utils.desktopScrollEvent
 import com.metrolist.shared.utils.OsUtil
+import com.soundsphere.desktop.ai.AiPlaylists
 import com.soundsphere.desktop.blend.BlendState
 import dev.nucleusframework.window.ExperimentalNucleusApi
 import dev.nucleusframework.window.tao.isRepeat
@@ -868,6 +869,7 @@ private fun isComposeModalActive(): Boolean =
         UiState.showTokenLogin ||
         UiState.showSoundsphereAccount ||
         BlendState.dialog != null ||
+        AiPlaylists.showDialog ||
         UiState.showFloatingSearch ||
         (UiState.showDeviceConnectPanel && UiState.isDeviceConnectPanelModal) ||
         UiState.showAppearanceSettings ||

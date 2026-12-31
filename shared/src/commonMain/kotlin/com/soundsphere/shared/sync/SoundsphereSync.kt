@@ -6,9 +6,13 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.onArtistSubscriptionChangedByUser
 import com.metrolist.shared.youtube.logging.YtLogger
 import com.soundsphere.shared.account.HTTP_UNAUTHORIZED
+import com.soundsphere.shared.account.ServerPlaylistSong
 import com.soundsphere.shared.account.SharedPlaylist
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.account.SoundsphereApiException
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +38,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "SoundsphereSync"
 
@@ -198,10 +199,17 @@ class SoundsphereSync(
     }
 
     /** Saves a copy of a shared playlist that isn't a Blend. Works without an account. */
-    suspend fun saveCopy(shared: SharedPlaylist): String =
+    suspend fun saveCopy(shared: SharedPlaylist): String = savePlaylist(shared.name, shared.tracks.sortedBy { it.position }, shared.coverUrl)
+
+    /** Makes a playlist here; it syncs like any other. Returns its id. */
+    suspend fun savePlaylist(
+        name: String,
+        songs: List<ServerPlaylistSong>,
+        coverUrl: String? = null,
+    ): String =
         withContext(Dispatchers.IO) {
-            val localId = library.createPlaylist(shared.name, shared.coverUrl)
-            library.changePlaylistSongs(localId, shared.tracks.sortedBy { it.position }, emptySet())
+            val localId = library.createPlaylist(name, coverUrl)
+            library.changePlaylistSongs(localId, songs, emptySet())
             localId
         }
 
