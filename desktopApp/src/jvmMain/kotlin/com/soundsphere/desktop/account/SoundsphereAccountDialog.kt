@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,17 +83,31 @@ import com.metrolist.shared.generated.resources.soundsphere_account_username
 import com.metrolist.shared.generated.resources.soundsphere_account_username_hint
 import com.metrolist.shared.generated.resources.soundsphere_account_verify
 import com.metrolist.shared.generated.resources.soundsphere_account_wrong_password
+import com.metrolist.shared.generated.resources.soundsphere_sync_description
+import com.metrolist.shared.generated.resources.soundsphere_sync_failed
+import com.metrolist.shared.generated.resources.soundsphere_sync_full
+import com.metrolist.shared.generated.resources.soundsphere_sync_last
+import com.metrolist.shared.generated.resources.soundsphere_sync_now
+import com.metrolist.shared.generated.resources.soundsphere_sync_offline
+import com.metrolist.shared.generated.resources.soundsphere_sync_running
+import com.metrolist.shared.generated.resources.soundsphere_sync_title
 import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.account.SoundsphereApiException
 import com.soundsphere.shared.account.SoundsphereProfile
+import com.soundsphere.shared.sync.SyncProblem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.io.IOException
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 // The limits the server enforces.
 private const val MIN_USERNAME = 3
@@ -136,6 +151,7 @@ private fun SignedInContent(
         Text(profile.username, style = MaterialTheme.typography.titleLarge)
         Text(profile.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    SyncStatusRow()
     Text(
         stringResource(Res.string.soundsphere_account_sign_out_hint),
         style = MaterialTheme.typography.bodyMedium,
@@ -148,6 +164,51 @@ private fun SignedInContent(
     ) {
         Text(stringResource(Res.string.action_logout))
     }
+}
+
+@Composable
+private fun SyncStatusRow() {
+    val status by desktopSync.status.collectAsState()
+    val lastSynced = status.lastSyncedAt
+    val detail =
+        when {
+            status.running -> stringResource(Res.string.soundsphere_sync_running)
+            status.problem == SyncProblem.OFFLINE -> stringResource(Res.string.soundsphere_sync_offline)
+            status.problem == SyncProblem.ACCOUNT_FULL -> stringResource(Res.string.soundsphere_sync_full)
+            status.problem == SyncProblem.FAILED -> stringResource(Res.string.soundsphere_sync_failed)
+            lastSynced != null -> stringResource(Res.string.soundsphere_sync_last, formatSyncTime(lastSynced))
+            else -> stringResource(Res.string.soundsphere_sync_description)
+        }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(Res.string.soundsphere_sync_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                detail,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Button(onClick = desktopSync::syncNow, enabled = !status.running, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(Res.string.soundsphere_sync_now))
+        }
+    }
+}
+
+private fun formatSyncTime(epochMs: Long): String {
+    val time = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
+    val today = time.toLocalDate() == LocalDate.now()
+    val format =
+        if (today) {
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        } else {
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        }
+    return time.format(format)
 }
 
 @Composable

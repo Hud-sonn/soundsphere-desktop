@@ -17,7 +17,7 @@ import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 
-private const val HTTP_UNAUTHORIZED = 401
+internal const val HTTP_UNAUTHORIZED = 401
 private const val SECONDS_PER_DAY = 86_400L
 
 /** The Soundsphere account, which is separate from the YouTube sign-in. */
@@ -34,6 +34,12 @@ object SoundsphereAccount {
 
     val profile: SoundsphereProfile? get() = session?.user
 
+    val token: String? get() = session?.token
+
+    /** Counts sign-ins, so sync can tell a new sign-in from the app starting. */
+    var signIns by mutableStateOf(0)
+        private set
+
     /** True after the server refused the saved sign-in, until the next one. */
     var sessionEnded by mutableStateOf(false)
         private set
@@ -44,6 +50,7 @@ object SoundsphereAccount {
 
     fun signIn(session: SoundsphereSession) {
         sessionEnded = false
+        signIns++
         save(session)
     }
 
@@ -79,11 +86,15 @@ object SoundsphereAccount {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (e is SoundsphereApiException && e.status == HTTP_UNAUTHORIZED && session?.token == checked.token) {
-                signOut()
-                sessionEnded = true
-            }
+            if (e is SoundsphereApiException && e.status == HTTP_UNAUTHORIZED) sessionRefused(checked.token)
         }
+    }
+
+    /** The server no longer accepts [token]. Ignored when they signed in again meanwhile. */
+    fun sessionRefused(token: String) {
+        if (session?.token != token) return
+        signOut()
+        sessionEnded = true
     }
 
     private fun save(session: SoundsphereSession) {

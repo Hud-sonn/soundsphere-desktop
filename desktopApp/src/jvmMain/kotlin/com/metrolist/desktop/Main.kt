@@ -265,6 +265,7 @@ import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.youtube.di.sharedModule
 import com.soundsphere.desktop.account.SoundsphereAccountDialog
+import com.soundsphere.desktop.account.desktopSync
 import com.soundsphere.desktop.account.soundsphereServerUrls
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.account.SoundsphereApi
@@ -1303,6 +1304,7 @@ private fun runDesktopApp(args: Array<String>) {
         AuthState.loadSession()
         SoundsphereAccount.configure(SoundsphereApi(soundsphereServerUrls()))
         applicationScope.launch { SoundsphereAccount.keepSessionFresh() }
+        desktopSync.start()
         PlayerState.onDependenciesReady()
         if (!settings.credentialsPending || (!isLinux && !OsUtil.isMac)) {
             PlayerState.onSessionReady()

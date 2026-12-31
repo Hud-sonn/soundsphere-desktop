@@ -6249,5 +6249,14 @@
     <string name="soundsphere_account_too_many_tries">Too many tries. Wait a while, then try again.</string>
     <string name="soundsphere_account_wrong_password">Wrong email or password.</string>
     <string name="soundsphere_account_failed">Something went wrong. Try again.</string>
+    <string name="soundsphere_sync_title">Sync with your phone</string>
+    <string name="soundsphere_sync_description">Likes, playlists, followed artists and history</string>
+    <string name="soundsphere_sync_now">Sync now</string>
+    <string name="soundsphere_sync_running">Syncing…</string>
+    <!-- Translators: %1$s is a time, such as 14:05, or a date with a time. -->
+    <string name="soundsphere_sync_last">Last synced %1$s</string>
+    <string name="soundsphere_sync_offline">Can't reach the Soundsphere server. Your changes will sync later.</string>
+    <string name="soundsphere_sync_full">Your account is full, so some music stays on this computer only.</string>
+    <string name="soundsphere_sync_failed">Not everything is synced yet. We'll keep trying.</string>
     <string name="soundsphere_account_session_ended">Your sign-in ended. Sign in again.</string>
 </resources>

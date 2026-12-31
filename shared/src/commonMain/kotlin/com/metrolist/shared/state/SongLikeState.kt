@@ -58,6 +58,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 
 object SongLikeState {
@@ -69,6 +70,15 @@ object SongLikeState {
             Dispatchers.Default + SupervisorJob() +
                 CoroutineExceptionHandler { _, error -> YtLogger.e(TAG, "Background like sync failed", error) },
         )
+
+    /** Likes held by the Soundsphere account. They stay when YouTube's own list doesn't have them. */
+    @Volatile
+    var accountLikeIds: Set<String> = emptySet()
+
+    /** Told about likes and unlikes someone made here, not about ones that came from YouTube. */
+    @Volatile
+    var onLikesChangedByUser: (songIds: Collection<String>, liked: Boolean) -> Unit = { _, _ -> }
+
     private val _newLikes = MutableSharedFlow<SongItem>(extraBufferCapacity = 16)
     private val _likedSongsFlow = MutableStateFlow(loadLikedSongs())
     private val _likedSongRecency = MutableStateFlow<List<String>>(loadLikedSongRecency())
@@ -463,14 +473,14 @@ object SongLikeState {
         val songs = _likedSongsFlow.value
         val retained =
             when {
-                signingOut -> songs.filter { it.isLocal || it.libraryAddedAt != null || SongMetadataState.isInLibrary(it) }
+                signingOut -> songs.filter { it.isLocal || it.id in accountLikeIds || it.libraryAddedAt != null || SongMetadataState.isInLibrary(it) }
                 returning || guest -> songs
-                else -> songs.filter(SongItem::isLocal)
+                else -> songs.filter { it.isLocal || it.id in accountLikeIds }
             }
         val votes =
             when {
                 signingOut || returning -> pendingVotes() - songs.filter(SongItem::isLocal).map(SongItem::id).toSet()
-                guest -> retained.filterNot(SongItem::isLocal).associate { it.id to SongVote.LIKE }
+                guest -> retained.filterNot { it.isLocal || it.id in accountLikeIds }.associate { it.id to SongVote.LIKE }
                 else -> emptyMap()
             }
         remoteSyncGeneration.begin()
@@ -618,7 +628,7 @@ object SongLikeState {
         }
         savePendingVotes(pending)
         songs.filter { pending[it.id] == null }.forEach { removeDislike(it.id, sync = false) }
-        val pendingLikes = _likedSongsFlow.value.filter { it.isLocal || pending[it.id] == SongVote.LIKE }
+        val pendingLikes = _likedSongsFlow.value.filter { it.isLocal || it.id in accountLikeIds || pending[it.id] == SongVote.LIKE }
         val reconciledRemote = (pendingLikes + songs.filter { pending[it.id] == null }).distinctBy(SongItem::id)
         val snapshotIds = localSnapshot.mapTo(hashSetOf(), SongItem::id)
         val concurrentLikes =
@@ -875,6 +885,7 @@ object SongLikeState {
             updateLikedSongs(currentList)
             saveLikedSongs()
             if (!song.isLocal) syncLike(song.id, liked)
+            onLikesChangedByUser(listOf(song.id), liked)
             if (liked) _newLikes.tryEmit(likedSong)
             return liked
         }
@@ -892,6 +903,7 @@ object SongLikeState {
             added.forEach { removeDislike(it.id, sync = false) }
             saveLikedSongs()
             queueVotes(added.filterNot(SongItem::isLocal).associate { it.id to SongVote.LIKE })
+            onLikesChangedByUser(added.map(SongItem::id), true)
             scope.launch { added.forEach { _newLikes.emit(it) } }
             added.size
         }
@@ -932,6 +944,7 @@ object SongLikeState {
             updateLikedSongs(currentList, existingIds)
             toAdd.forEach { removeDislike(it.id, sync = false) }
             saveLikedSongs()
+            onLikesChangedByUser(toAdd.map(SongItem::id), true)
         }
         val votes = acknowledged.filterNot(SongItem::isLocal).associate { it.id to SongVote.LIKE }
         if (votes.isNotEmpty()) queueVotes(votes, sync = false)
@@ -948,8 +961,24 @@ object SongLikeState {
             updateLikedSongs(_likedSongsFlow.value.filterNot { it.id in ids })
             saveLikedSongs()
             queueVotes(removed.filterNot(SongItem::isLocal).associate { it.id to SongVote.INDIFFERENT })
+            onLikesChangedByUser(removed.map(SongItem::id), false)
             removed.size
         }
+
+    /** Applies likes from the Soundsphere account, without passing them on to YouTube. */
+    fun applyAccountLikes(
+        added: List<SongItem>,
+        removedIds: Set<String>,
+    ) = remoteSyncGate.withLock {
+        activateOrderAccount()
+        val present = _likedSongsFlow.value
+        val presentIds = present.mapTo(hashSetOf(), SongItem::id)
+        val new = added.filter { it.id !in presentIds && !isDisliked(it.id) }.distinctBy(SongItem::id)
+        val kept = present.filterNot { it.id in removedIds }
+        if (new.isEmpty() && kept.size == present.size) return@withLock
+        updateLikedSongs(new + kept)
+        saveLikedSongs()
+    }
 
     fun dislike(song: SongItem): Boolean =
         remoteSyncGate.withLock {
@@ -964,6 +993,7 @@ object SongLikeState {
             saveDislikedSongIds()
             BlockedContent.rememberDislikedSong(song)
             if (!song.isLocal) syncDislike(song.id, disliked = true)
+            onLikesChangedByUser(listOf(song.id), false)
             ContentUndoHints.request(ContentUndoPage.BLOCKED_SONGS)
             return true
         }
@@ -1015,7 +1045,7 @@ object SongLikeState {
 
                 SongVote.INDIFFERENT -> {
                     removeDislike(id, sync = false)
-                    updateLikedSongs(_likedSongsFlow.value.filterNot { it.id == id })
+                    if (id !in accountLikeIds) updateLikedSongs(_likedSongsFlow.value.filterNot { it.id == id })
                 }
 
                 SongVote.LIKE -> {

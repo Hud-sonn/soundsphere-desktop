@@ -408,6 +408,9 @@ interface PlaylistDao {
         sourceId: String,
     )
 
+    @Query("SELECT COUNT(*) FROM playlist_song_map")
+    fun playlistSongMapCount(): Flow<Int>
+
     @Query("SELECT * FROM playlist ORDER BY name")
     fun allPlaylists(): Flow<List<PlaylistEntity>>
 

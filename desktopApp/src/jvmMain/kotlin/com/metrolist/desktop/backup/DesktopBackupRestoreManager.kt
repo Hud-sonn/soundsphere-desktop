@@ -37,6 +37,7 @@ import com.metrolist.shared.settings.PortableSettings
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.restoreDatabaseLikes
 import com.metrolist.shared.utils.XdgUtils
+import com.soundsphere.shared.sync.FileSyncStateStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
@@ -267,6 +268,8 @@ object DesktopBackupRestoreManager {
                 }
             }
         installationMarker.writeText("1")
+        // It describes the library being replaced; without it the next sync only adds.
+        Files.deleteIfExists(FileSyncStateStore.inFolder(databaseFile.parentFile).toPath())
         val interrupted = previousDatabase.exists()
         val hadDatabase = interrupted || databaseFile.exists()
         val hadWal = previousWal.exists() || (!preservedMarker.exists() && File(databaseFile.path + "-wal").exists())

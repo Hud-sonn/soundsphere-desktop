@@ -161,6 +161,22 @@ interface HistoryDao {
     @Delete
     suspend fun delete(recognitionHistory: RecognitionHistory)
 
+    @Query("SELECT * FROM event WHERE id > :afterId AND source = 'LOCAL' ORDER BY id LIMIT :limit")
+    suspend fun localEventsAfter(
+        afterId: Long,
+        limit: Int,
+    ): List<Event>
+
+    @Query("SELECT COALESCE(MAX(id), 0) FROM event")
+    suspend fun newestEventId(): Long
+
+    @Query("SELECT EXISTS(SELECT 1 FROM event WHERE songId = :songId AND timestamp BETWEEN :from AND :to)")
+    suspend fun hasEventBetween(
+        songId: String,
+        from: LocalDateTime,
+        to: LocalDateTime,
+    ): Boolean
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(event: Event): Long
 

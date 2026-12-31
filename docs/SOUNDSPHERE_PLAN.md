@@ -1,7 +1,7 @@
 # Soundsphere for desktop: plan
 
 Date: 2026-12-31
-Status: Stages 1 and 3 done. Stage 2 nearly done. Stage 4 (sync) is next.
+Status: Stages 1, 3 and 4 done. Stage 2 nearly done. Stage 5 (Listen Together and Blend) is next.
 Why: the owner chose to build the PC app from Metrolist 14.2.1 and move Android over later.
 
 Changelog:
@@ -9,6 +9,7 @@ Changelog:
 - 2026-12-31: stage 1 done; name, logo, own data folder and update address in place; crash reporting and the donation pop-up removed. Added what is left of stage 2 and the mascot, at the owner's request.
 - 2026-12-31: removed what the Android app had already dropped: Discord, donation buttons, and GitHub and license links. Listed them below.
 - 2026-12-31: stage 3 built: the Soundsphere account beside the YouTube sign-in. Wrote down which Metrolist names stay in the code and why.
+- 2026-12-31: stage 4 built: likes, playlists, followed artists and history sync with the Soundsphere account. The code is in a private GitHub project.
 
 ## The idea
 
@@ -35,6 +36,15 @@ Each stage ends with something that can be tried.
 **Accounts:** the app already signs in to YouTube accounts and switches between channels. The Soundsphere account in stage 3 is a second, separate sign-in beside it, as on the phone.
 
 **How stage 3 works:** the code is in `shared/.../com/soundsphere/shared/account` and `desktopApp/.../com/soundsphere/desktop/account`. It uses the same server and backup address as the phone. The sign-in is kept in the system's password store and is left out of backups. It is checked at start and every 6 hours, and renewed when it is a day old. Only a clear refusal from the server signs someone out; being offline does not. To test against another server, start the app with `JAVA_TOOL_OPTIONS=-Dsoundsphere.apiUrl=http://...`.
+
+**How stage 4 works:** the code is in `shared/.../com/soundsphere/shared/sync`. After each sync the PC remembers what it and the server agreed on, in `soundsphere-sync.json` beside the music database. Something agreed on that is missing on one side was removed there; anything else that is on one side only is new. This also covers changes made offline. It syncs at start, a few seconds after a change here, and every 15 minutes to pick up changes from the phone.
+
+- The first sync after signing in only adds; it never removes. The same goes for the first one after a backup is restored.
+- If a list with more than 10 items is suddenly empty, that is treated as a fault and nothing is removed.
+- YouTube's own sync also changes likes and followed artists. Only what someone does in the app is sent, so YouTube can't change the Soundsphere account.
+- Not synced: song order inside playlists, playlist covers made here, files on this computer, uploads, and playlists that live on YouTube.
+- The server allows 300 changes an hour, so a large first upload of likes takes several hours. It continues by itself.
+- Signing in with a different Soundsphere account adds the music on this computer to that account.
 
 ## Removed, to match the Android app
 

@@ -9,6 +9,7 @@ import com.metrolist.shared.api.YouTubeRepository
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.ArtistEntity
 import com.metrolist.shared.db.withDatabaseTransaction
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -18,6 +19,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+
+/** Told about artists someone follows or unfollows here, not about ones that came from YouTube. */
+@Volatile
+var onArtistSubscriptionChangedByUser: (artistId: String, subscribed: Boolean) -> Unit = { _, _ -> }
 
 internal fun MusicDatabase.isArtistSubscribedFlow(artistId: String) = dao().isArtistBookmarked(artistId).distinctUntilChanged()
 
@@ -72,6 +77,7 @@ suspend fun MusicDatabase.setArtistSubscribed(
 ): Boolean {
     if (repository.hasAuthenticatedSession && !repository.subscribeChannel(artistId, subscribed)) return false
     updateArtistSubscribed(artistId, artistName, subscribed, thumbnailUrl)
+    onArtistSubscriptionChangedByUser(artistId, subscribed)
     return true
 }
 

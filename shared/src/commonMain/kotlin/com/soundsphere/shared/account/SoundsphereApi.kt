@@ -11,6 +11,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import kotlinx.io.IOException
 import kotlinx.serialization.SerialName
@@ -45,7 +46,12 @@ class SoundsphereApi(
     private val baseUrls: List<String>,
     private val client: HttpClient = createHttpClient(),
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+            encodeDefaults = true
+        }
 
     suspend fun login(
         email: String,
@@ -86,6 +92,116 @@ class SoundsphereApi(
 
     suspend fun refresh(token: String): SoundsphereSession =
         json.decodeFromString(call("/auth/refresh", HttpMethod.Post) { header(HttpHeaders.Authorization, "Bearer $token") })
+
+    // ===== Library =====
+
+    suspend fun likes(token: String): List<ServerLike> = json.decodeFromString<ServerLikes>(get("/user/liked", token)).tracks
+
+    suspend fun like(
+        token: String,
+        song: ServerSong,
+    ) {
+        send(HttpMethod.Post, "/user/liked/${song.id.encodeURLPathPart()}", token, json.encodeToString(song))
+    }
+
+    suspend fun unlike(
+        token: String,
+        songId: String,
+    ) {
+        send(HttpMethod.Delete, "/user/liked/${songId.encodeURLPathPart()}", token)
+    }
+
+    suspend fun followedArtists(token: String): List<ServerArtist> =
+        json.decodeFromString<ServerArtists>(get("/user/follows", token)).artists
+
+    suspend fun follow(
+        token: String,
+        artistId: String,
+        name: String,
+    ) {
+        val body = JsonObject(mapOf("artist_name" to JsonPrimitive(name))).toString()
+        send(HttpMethod.Post, "/user/follows/${artistId.encodeURLPathPart()}", token, body)
+    }
+
+    suspend fun unfollow(
+        token: String,
+        artistId: String,
+    ) {
+        send(HttpMethod.Delete, "/user/follows/${artistId.encodeURLPathPart()}", token)
+    }
+
+    suspend fun playlists(token: String): List<ServerPlaylist> = json.decodeFromString(get("/user/playlists", token))
+
+    suspend fun createPlaylist(
+        token: String,
+        name: String,
+    ): ServerPlaylist {
+        val body = JsonObject(mapOf("name" to JsonPrimitive(name))).toString()
+        return json.decodeFromString(send(HttpMethod.Post, "/user/playlists", token, body))
+    }
+
+    suspend fun renamePlaylist(
+        token: String,
+        playlistId: String,
+        name: String,
+    ) {
+        val body = JsonObject(mapOf("name" to JsonPrimitive(name))).toString()
+        send(HttpMethod.Put, "/user/playlists/${playlistId.encodeURLPathPart()}", token, body)
+    }
+
+    suspend fun deletePlaylist(
+        token: String,
+        playlistId: String,
+    ) {
+        send(HttpMethod.Delete, "/user/playlists/${playlistId.encodeURLPathPart()}", token)
+    }
+
+    /** Returns how many songs didn't fit any more. */
+    suspend fun addPlaylistSongs(
+        token: String,
+        playlistId: String,
+        songs: List<ServerPlaylistSong>,
+    ): Int {
+        val body = json.encodeToString(ServerPlaylistSongs(songs))
+        val answer = send(HttpMethod.Post, "/user/playlists/${playlistId.encodeURLPathPart()}/tracks/bulk", token, body)
+        return json.decodeFromString<ServerAddedSongs>(answer).overLimit
+    }
+
+    suspend fun removePlaylistSong(
+        token: String,
+        playlistId: String,
+        songId: String,
+    ) {
+        send(HttpMethod.Delete, "/user/playlists/${playlistId.encodeURLPathPart()}/tracks/${songId.encodeURLPathPart()}", token)
+    }
+
+    suspend fun history(token: String): List<ServerPlay> = json.decodeFromString<ServerHistory>(get("/user/history", token)).history
+
+    suspend fun addPlay(
+        token: String,
+        play: ServerPlay,
+    ) {
+        send(HttpMethod.Post, "/user/history", token, json.encodeToString(play))
+    }
+
+    private suspend fun get(
+        path: String,
+        token: String,
+    ): String = send(HttpMethod.Get, path, token)
+
+    private suspend fun send(
+        method: HttpMethod,
+        path: String,
+        token: String,
+        body: String? = null,
+    ): String =
+        call(path, method) {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            if (body != null) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+        }
 
     private suspend fun post(
         path: String,
