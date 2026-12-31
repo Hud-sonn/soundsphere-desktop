@@ -1,0 +1,102 @@
+# Soundsphere for desktop: plan
+
+Date: 2026-12-31
+Status: Stages 1 and 3 done. Stage 2 nearly done. Stage 4 (sync) is next.
+Why: the owner chose to build the PC app from Metrolist 14.2.1 and move Android over later.
+
+Changelog:
+- 2026-12-31: first version.
+- 2026-12-31: stage 1 done; name, logo, own data folder and update address in place; crash reporting and the donation pop-up removed. Added what is left of stage 2 and the mascot, at the owner's request.
+- 2026-12-31: removed what the Android app had already dropped: Discord, donation buttons, and GitHub and license links. Listed them below.
+- 2026-12-31: stage 3 built: the Soundsphere account beside the YouTube sign-in. Wrote down which Metrolist names stay in the code and why.
+
+## The idea
+
+This project holds the PC app. The current Android app stays in its own project and gets important fixes only. When the PC app is stable, Android moves here too and the old project is retired. No iPhone app. Premium stays off.
+
+Accounts, playlists and likes live on the Soundsphere server, so both apps share them from the start.
+
+## Stages
+
+Each stage ends with something that can be tried.
+
+| Stage | What | Done when |
+| --- | --- | --- |
+| 1. Build and play | Build Metrolist's PC app unchanged | It opens and plays a song on Linux |
+| 2. Our name and look | Name, icon, colors, font, app ID, data folder, update address, invite links; remove Metrolist's crash reporting | No Metrolist name in the app except the credits, and it can be installed next to Metrolist |
+| 3. Account | Sign up, confirm code, sign in, reset password, stay signed in | The same account works on phone and PC |
+| 4. Sync | Likes, playlists, followed artists, history | A change on one device shows on the other, also after being offline |
+| 5. Together | Listen Together on our server, Blend, share links, AI Curator, new releases | A phone and a PC share a room and a Blend |
+| 6. First beta | Windows and Linux installers built on GitHub, beta note, update check | People can download it |
+| 7. Android moves here | Bring the phone app over with its data | An update keeps downloads, playlists, history and sign-in |
+
+**Left in stage 2:** our colors and font, our own version number, and invite links (moves with stage 5).
+
+**Accounts:** the app already signs in to YouTube accounts and switches between channels. The Soundsphere account in stage 3 is a second, separate sign-in beside it, as on the phone.
+
+**How stage 3 works:** the code is in `shared/.../com/soundsphere/shared/account` and `desktopApp/.../com/soundsphere/desktop/account`. It uses the same server and backup address as the phone. The sign-in is kept in the system's password store and is left out of backups. It is checked at start and every 6 hours, and renewed when it is a day old. Only a clear refusal from the server signs someone out; being offline does not. To test against another server, start the app with `JAVA_TOOL_OPTIONS=-Dsoundsphere.apiUrl=http://...`.
+
+## Removed, to match the Android app
+
+| Removed | Note |
+| --- | --- |
+| Sentry crash reporting | Crash logs stay on the computer |
+| Discord status and sign-in | Dropped from Android in August 2026. Shared Discord code is still in `shared/` because Metrolist's phone apps in this project use it; the PC app never opens or starts it. It goes in stage 7 |
+| Donation pop-up and sponsor buttons | They paid Metrolist's developers |
+| GitHub, license, Discord and Telegram links in About | Replaced by our WhatsApp feedback group. The license text and the credits stay |
+
+The source must still be offered where the app is downloaded (GPL-3.0).
+
+## Later: the mascot
+
+Asked for by the owner; not started. A small humanoid character that moves and reacts to the beat of the song.
+
+- Drawn and animated in 2D with Rive, which runs on Android. Check first whether Rive works in the PC app; if not, draw it in Compose. Not in Rust: it adds a second build for every system without a visible gain.
+- It needs a character design first, approved by the owner, with idle, dancing, sleeping (paused) and loading poses.
+- The beat comes from the sound the player already has. The PC app also has a beat finder (`playback/automix`) that can be reused.
+- It must be possible to turn it off, and it should rest when the window is hidden, to save battery.
+- Best after stage 5, so it is built once for the PC app and comes to Android in stage 7.
+
+## What moves from the Android app
+
+| Part | Lines | Work |
+| --- | --- | --- |
+| Accounts: `AuthService`, `AuthRepository`, `AuthViewModel` | 773 | Swap Android storage for safe storage on the PC |
+| Server address and backup: `BackendEndpoint` | 55 | Nearly as is |
+| Sync calls: `SyncService` | 861 | Nearly as is |
+| Sync logic: `SyncRepository` | 1,342 | Connect to this project's database; the biggest piece |
+| Blend: service, repository, create and invite screens | 809 | Logic nearly as is; screens adapted to a wide window |
+| Release matching: `ReleaseMatcher` | 52 | Nearly as is |
+
+Shared logic goes in `shared/src/commonMain`, so stage 7 can use it on Android as well.
+
+## Where it plugs in
+
+- Name and packaging: `desktopApp/build.gradle.kts`, `desktopApp/packaging-launchers.gradle.kts`
+- Colors: `desktopApp/.../desktop/ui/theme/Theme.kt` and `shared/.../ui/theme`
+- Listen Together server: `ListenTogetherManager.DEFAULT_SERVER_URL`, now a Metrolist server; ours is `listen.soundsphere.name.ng`
+- Invite and share links: `shared/.../utils/ShareUrls.kt`, `ListenTogetherInvitation.kt`, `YouTubeUrlParsing.kt`
+- Updates: `DesktopUpdateManager.kt` and `shared/.../update/LatestRelease.kt`, now ours (`Hud-sonn/soundsphere-desktop`, which must exist before stage 6)
+
+## Metrolist names that stay
+
+- Package names (`com.metrolist.*`, about 1,550 files) and names such as `MetrolistIcons`. Renaming them would make every new Metrolist version clash in nearly every file. Users never see them. Our own new code goes in `com.soundsphere.*`.
+- The database file `metrolist.db` and hidden labels used in saved data and between devices. Changing them would lose data or break connections.
+- `metrolist.cc` links, which the app still opens.
+- The credits and license lines, which the GPL-3.0 license requires.
+
+They can be renamed in one go if the project ever stops taking Metrolist's updates.
+
+## Rules
+
+- Soundsphere's sign-in token goes only to the Soundsphere server, never straight to Supabase.
+- Limits are enforced by the server, not the app.
+- Keep the GPL-3.0 license and credit Metrolist. The source must be public when the app is given to people.
+- Take new Metrolist versions as whole releases, not day by day.
+
+## Risks
+
+- **Listen Together:** check that Metrolist's newer message format works with our server before stage 5.
+- **Windows:** this computer runs Linux, so Windows is built on GitHub and needs a person with a Windows PC to try it.
+- **Moving Android (stage 7):** the phone database has a different layout. Test on copies of real data first.
+- **YouTube changes:** the PC app already has SABR, the newer way YouTube sends music; the Android app doesn't until stage 7.

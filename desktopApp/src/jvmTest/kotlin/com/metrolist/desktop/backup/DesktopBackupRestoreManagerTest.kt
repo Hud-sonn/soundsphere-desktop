@@ -54,10 +54,10 @@ class DesktopBackupRestoreManagerTest {
     @Before
     fun setUp() {
         Settings.replaceSharedForTest(Settings(PropertiesSettings(Properties())))
-        root = Files.createTempDirectory("metrolist restore 'quoted' ").toFile()
+        root = Files.createTempDirectory("soundsphere restore 'quoted' ").toFile()
         database = File(root, "data/metrolist.db")
         val sharedMemory = File("/dev/shm").takeIf { it.isDirectory && it.canWrite() }
-        restore = Files.createTempDirectory(sharedMemory?.toPath() ?: root.toPath(), "metrolist-restore-").resolve("pending").toFile()
+        restore = Files.createTempDirectory(sharedMemory?.toPath() ?: root.toPath(), "soundsphere-restore-").resolve("pending").toFile()
         DesktopBackupRestoreManager.databaseFileOverride = database
         DesktopBackupRestoreManager.restoreDirOverride = restore
     }
@@ -354,9 +354,9 @@ class DesktopBackupRestoreManagerTest {
     @Test
     fun buildsDesktopRestartCommandForPackagedAndDevelopmentApps() {
         assertEquals(
-            listOf("/home/listener/.local/bin/metrolist"),
+            listOf("/home/listener/.local/bin/soundsphere"),
             desktopRestartCommand(
-                appImage = "/home/listener/.local/bin/metrolist",
+                appImage = "/home/listener/.local/bin/soundsphere",
                 command = "/usr/bin/java",
                 processArguments = listOf("-cp", "old", "Main"),
                 jvmArguments = emptyList(),
@@ -387,10 +387,10 @@ class DesktopBackupRestoreManagerTest {
             ),
         )
         assertEquals(
-            listOf("/opt/metrolist", "--profile", "default profile"),
+            listOf("/opt/soundsphere", "--profile", "default profile"),
             desktopRestartCommand(
                 appImage = null,
-                command = "/opt/metrolist",
+                command = "/opt/soundsphere",
                 processArguments = listOf("--profile", "default profile"),
                 jvmArguments = emptyList(),
                 classPath = "ignored",

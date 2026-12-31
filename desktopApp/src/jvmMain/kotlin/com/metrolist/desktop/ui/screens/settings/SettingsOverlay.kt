@@ -21,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.metrolist.desktop.spotifyimport.SpotifyLoginDialog
 import com.metrolist.desktop.state.DesktopLocaleManager
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.app.UiState
@@ -57,7 +55,6 @@ import com.metrolist.desktop.ui.components.LocalCaptionBarInsets
 import com.metrolist.desktop.ui.components.rememberMetroEqProfilePicker
 import com.metrolist.desktop.utils.AppLogger
 import com.metrolist.desktop.utils.DesktopFontManager
-import com.metrolist.desktop.utils.SentryManager
 import com.metrolist.desktop.utils.pickDesktopFile
 import com.metrolist.desktop.window.supportsHyprlandMiniplayerPin
 import com.metrolist.shared.generated.resources.Res
@@ -89,10 +86,8 @@ import com.metrolist.shared.generated.resources.settings_storage_summary
 import com.metrolist.shared.generated.resources.settings_system_font_summary
 import com.metrolist.shared.generated.resources.settings_view_application_logs
 import com.metrolist.shared.model.ArtistSource
-import com.metrolist.shared.network.sharedHttpEngine
 import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.spotifyimport.SpotifyImportManager
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.applyContentRegion
 import com.metrolist.shared.state.contentCountryCodes
@@ -115,14 +110,11 @@ import com.metrolist.shared.ui.settings.settingsPageSubtitle
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.openUrl
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import meow.nyx.spotlib.SpotifyClient
-import meow.nyx.spotlib.SpotifyConfig
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
 import java.util.Locale
@@ -474,9 +466,7 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                         onPageChanged = { UiState.selectedSettingsPage = it },
                         onSettingChanged = { effect, value ->
                             when (effect) {
-                                SettingsChangeEffect.SENTRY -> {
-                                    value?.let(SentryManager::setEnabled)
-                                }
+                                SettingsChangeEffect.SENTRY -> Unit
 
                                 SettingsChangeEffect.RESTART -> {
                                     UiState.restartRequested = true

@@ -117,7 +117,7 @@ val appVersion = providers.gradleProperty("appVersion").get()
 version = appVersion
 
 // Nightly versions carry their commit as build metadata. scripts/desktop-native-image/package.py applies the same rule.
-val linuxAppId = if (Regex("""\+[0-9a-f]{7,}$""").containsMatchIn(appVersion)) "com.metrolist.desktop.nightly" else "com.metrolist.desktop"
+val linuxAppId = if (Regex("""\+[0-9a-f]{7,}$""").containsMatchIn(appVersion)) "com.soundsphere.desktop.nightly" else "com.soundsphere.desktop"
 extra["linuxAppId"] = linuxAppId
 
 val desktopMemoryJvmArgs =
@@ -337,7 +337,6 @@ kotlin {
                 }
                 arm64WebViewJar?.let { implementation(files(it)) }
                 implementation(libs.slf4j.simple)
-                implementation(libs.sentry)
 
                 implementation(libs.ktor.client.core)
                 implementation(libs.ktor.client.cio)
@@ -641,12 +640,11 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
 }
 
-val sentryDebugMetaProperties = layout.buildDirectory.file("generated/sentry/sentry-debug-meta.properties")
-// Match the source roots uploaded by upload-desktop-sentry, independent of checkout path and Git history.
-val sentryBundleId =
+// Names the class-data cache after the sources, so a changed build never reuses an old one.
+val sourceBundleId =
     run {
         val root = rootDir
-        val identity = "com.metrolist.desktop:$platform:$appVersion"
+        val identity = "com.soundsphere.desktop:$platform:$appVersion"
         val sources =
             fileTree(root) {
                 include("desktopApp/src/jvmMain/kotlin/**")
@@ -671,21 +669,10 @@ val sentryBundleId =
             UUID.nameUUIDFromBytes(digest.digest()).toString()
         }
     }
-val generateSentryDebugMetaProperties =
-    tasks.register<WriteProperties>("generateSentryDebugMetaProperties") {
-        destinationFile.set(sentryDebugMetaProperties)
-        encoding = "UTF-8"
-        lineSeparator = "\n"
-        property("io.sentry.build-tool", "gradle")
-        property("io.sentry.bundle-ids", sentryBundleId)
-    }
-
 tasks.named<ProcessResources>("jvmProcessResources") {
-    dependsOn(generateSentryDebugMetaProperties)
     val appId = linuxAppId
     inputs.property("linuxAppId", appId)
     filesMatching("nucleus/nucleus-app.properties") { filter { it.replace("@LINUX_APP_ID@", appId) } }
-    from(sentryDebugMetaProperties)
     from(layout.projectDirectory.dir("src/desktopMain/resources")) {
         include(
             buildList {
@@ -841,8 +828,8 @@ compose.desktop {
                 "-XX:ErrorFile=${
                     when (platform) {
                         "linux" -> "\$METROLIST_JVM_ERROR_FILE"
-                        "win" -> "\$USERPROFILE/.local/state/metrolist/logs/hs_err_pid%p.log"
-                        else -> "\$HOME/.local/state/metrolist/logs/hs_err_pid%p.log"
+                        "win" -> "\$USERPROFILE/.local/state/soundsphere/logs/hs_err_pid%p.log"
+                        else -> "\$HOME/.local/state/soundsphere/logs/hs_err_pid%p.log"
                     }
                 }",
             ) + desktopModuleJvmArgs + desktopMemoryJvmArgs
@@ -853,7 +840,7 @@ compose.desktop {
                 "mac" -> targetFormats(TargetFormat.Dmg)
                 else -> targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             }
-            packageName = "Metrolist"
+            packageName = "Soundsphere"
             val versionMatch =
                 Regex("""^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?(?:\+[0-9A-Za-z.-]+)?$""")
                     .matchEntire(appVersion)
@@ -878,9 +865,9 @@ compose.desktop {
                 } else {
                     versionComponents.joinToString(".")
                 }
-            description = "Metrolist"
-            copyright = "© 2026 Metrolist"
-            vendor = "MetrolistGroup"
+            description = "Soundsphere"
+            copyright = "© 2026 Soundsphere"
+            vendor = "Hud-sonn"
 
             appResourcesRootDir.set(nativeResourcesDir)
 
@@ -906,14 +893,14 @@ compose.desktop {
                 jvmArgs += listOf("-Djava.locale.providers=CLDR,SPI", "-Dwebkit.disable.dmabuf.renderer=1")
             }
             macOS {
-                bundleID = "com.metrolist.desktop"
+                bundleID = "com.soundsphere.desktop"
                 // Bytedeco's FFmpeg dylibs are built for macOS 15; older systems fail to load them at playback.
                 minimumSystemVersion = "15.0"
                 infoPlist {
                     extraKeysRawXml =
                         """
                         <key>NSLocalNetworkUsageDescription</key>
-                        <string>Metrolist uses the local network to find and control casting devices.</string>
+                        <string>Soundsphere uses the local network to find and control casting devices.</string>
                         <key>NSBonjourServices</key>
                         <array>
                             <string>_fcast._tcp</string>
@@ -923,11 +910,10 @@ compose.desktop {
                         <array>
                             <dict>
                                 <key>CFBundleURLName</key>
-                                <string>Metrolist URL</string>
+                                <string>Soundsphere URL</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
-                                    <string>metrolist</string>
-                                    <string>metrolist-auth</string>
+                                    <string>soundsphere</string>
                                 </array>
                             </dict>
                         </array>
@@ -935,7 +921,7 @@ compose.desktop {
                 }
                 iconFile.set(project.file("src/desktopMain/resources/logo.icns"))
                 dmgPackageVersion = packageVersion
-                dockName = "Metrolist"
+                dockName = "Soundsphere"
             }
         }
     }
@@ -943,8 +929,8 @@ compose.desktop {
 
 val cdsCache =
     when (platform) {
-        "win" -> "\$LOCALAPPDATA/Metrolist/cache"
-        "mac" -> "\$HOME/Library/Caches/com.metrolist.desktop"
+        "win" -> "\$LOCALAPPDATA/Soundsphere/cache"
+        "mac" -> "\$HOME/Library/Caches/com.soundsphere.desktop"
         else -> "\$METROLIST_CDS_CACHE"
     }
 // Compose assigns launcherJvmArgs while registering its tasks after project evaluation.
@@ -968,7 +954,7 @@ afterEvaluate {
                 "-XX:+AutoCreateSharedArchive",
             )
             val cache = cdsCache
-            launcherJvmArgs.add(sentryBundleId.map { "-XX:SharedArchiveFile=$cache/appcds-$it.jsa" })
+            launcherJvmArgs.add(sourceBundleId.map { "-XX:SharedArchiveFile=$cache/appcds-$it.jsa" })
         }
     }
 }

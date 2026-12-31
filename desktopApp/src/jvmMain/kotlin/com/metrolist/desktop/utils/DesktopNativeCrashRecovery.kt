@@ -91,34 +91,22 @@ internal fun summarizeHotspotCrash(text: String): String {
 
 internal object DesktopNativeCrashRecovery {
     private var store: DesktopNativeCrashStore? = null
-    private var pending: PreviousDesktopExit? = null
 
     fun start() {
         runCatching {
             store = DesktopNativeCrashStore(AppLogger.getLogDirectory())
-            pending =
+            val previous =
                 store?.beginSession(
                     "version=${BuildConfig.APP_VERSION} pid=${ProcessHandle.current().pid()} started=${System.currentTimeMillis()} " +
                         "os=${System.getProperty("os.name")} ${System.getProperty("os.version")} arch=${System.getProperty("os.arch")}",
                 )
-            pending?.let {
+            previous?.let {
                 AppLogger.warning("NativeCrash", it.summary)
                 PlaybackEventLog.warn(PlaybackEventKind.RECOVERY, it.summary)
                 AppLogger.flush()
+                store?.acknowledge(it)
             }
         }.onFailure { AppLogger.warning("NativeCrash", "Could not record desktop session", it) }
-    }
-
-    fun reportPending() {
-        val previous = pending ?: return
-        // A missing shutdown alone also follows logoff, updates and forced exits, so only crash files are reported.
-        if (!SentryManager.isEnabled || previous.crashes.isEmpty()) return
-        runCatching {
-            if (SentryManager.reportPreviousExit(previous)) {
-                store?.acknowledge(previous)
-                pending = null
-            }
-        }.onFailure { AppLogger.warning("NativeCrash", "Could not report previous desktop exit", it) }
     }
 
     fun cleanExit() {

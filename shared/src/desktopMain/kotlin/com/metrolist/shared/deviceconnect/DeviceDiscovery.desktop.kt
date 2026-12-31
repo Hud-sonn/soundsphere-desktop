@@ -69,10 +69,10 @@ actual class DeviceDiscoveryController actual constructor(
     ) {
         localDeviceId = deviceId
         val properties = deviceConnectDiscoveryTxtRecords(deviceId, deviceName, deviceType)
-        Logger.i(LOG_TAG, "mDNS register metrolist-$deviceId-$serviceInstanceId port=$port.")
+        Logger.i(LOG_TAG, "mDNS register soundsphere-$deviceId-$serviceInstanceId port=$port.")
         val register: (JmDNS) -> Unit = { jmDns ->
             jmDns.registerService(
-                ServiceInfo.create(serviceType(), "metrolist-$deviceId-${instanceName(jmDns.inetAddress)}", port, 0, 0, properties),
+                ServiceInfo.create(serviceType(), "soundsphere-$deviceId-${instanceName(jmDns.inetAddress)}", port, 0, 0, properties),
             )
         }
         registration = register
@@ -118,7 +118,7 @@ actual class DeviceDiscoveryController actual constructor(
         session =
             MdnsDiscoverySession(
                 addresses = ::desktopDeviceConnectDiscoveryAddresses,
-                create = { JmDNS.create(it, "Metrolist-${instanceName(it)}") },
+                create = { JmDNS.create(it, "Soundsphere-${instanceName(it)}") },
                 configure = { jmDns ->
                     instances += jmDns
                     registration?.invoke(jmDns)

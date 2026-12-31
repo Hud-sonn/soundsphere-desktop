@@ -22,7 +22,7 @@ class ExternalMusicLinkTest {
             "https://open.spotify.com/embed/track/$spotifyId",
             "spotify:track:$spotifyId",
             "Listen to this: https://open.spotify.com/track/$spotifyId, it is good",
-            "metrolist://open?url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F$spotifyId",
+            "soundsphere://open?url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F$spotifyId",
         ).forEach { assertEquals(song, parseExternalMusicLink(it), it) }
         assertEquals(
             ExternalMusicLink.Spotify(MusicLinkType.PLAYLIST, spotifyId),

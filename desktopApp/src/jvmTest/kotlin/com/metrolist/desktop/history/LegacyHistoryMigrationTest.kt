@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 class LegacyHistoryMigrationTest {
     @Test
     fun purgesOwnerlessQueueFromBothRetainedRecoveryFilesWithoutRemovingPlays() {
-        val root = Files.createTempDirectory("metrolist-history-queue-").toFile()
+        val root = Files.createTempDirectory("soundsphere-history-queue-").toFile()
         try {
             listOf(root.resolve("original/history.db"), root.resolve("xdg/history.db")).forEach { file ->
                 file.parentFile.mkdirs()

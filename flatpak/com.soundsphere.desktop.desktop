@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Metrolist
+Name=Soundsphere
 Comment=Stream and manage your YouTube Music library
-Exec=com.metrolist.desktop %u
-Icon=com.metrolist.desktop
+Exec=com.soundsphere.desktop %u
+Icon=com.soundsphere.desktop
 Terminal=false
 Categories=AudioVideo;Player;Music;
-StartupWMClass=com.metrolist.desktop
+StartupWMClass=com.soundsphere.desktop
 Keywords=music;player;youtube;streaming;
-MimeType=x-scheme-handler/metrolist;x-scheme-handler/metrolist-auth;
+MimeType=x-scheme-handler/soundsphere;

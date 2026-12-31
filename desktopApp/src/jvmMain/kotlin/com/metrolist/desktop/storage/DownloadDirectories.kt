@@ -30,7 +30,7 @@ internal class DownloadDirectories(
         destination: File,
     ) {
         check(destination.mkdirs() || destination.isDirectory) { "Download directory is unavailable" }
-        val probe = Files.createTempFile(destination.toPath(), ".metrolist-", ".tmp")
+        val probe = Files.createTempFile(destination.toPath(), ".soundsphere-", ".tmp")
         Files.delete(probe)
         val directories = approvedDirectories() + current.canonicalPath + destination.canonicalPath
         file.replaceText(Json.encodeToString(directories))

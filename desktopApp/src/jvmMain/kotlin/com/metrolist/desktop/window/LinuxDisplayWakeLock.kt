@@ -19,7 +19,7 @@ import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
 import org.freedesktop.dbus.messages.Error as DBusError
 
-private const val APP_ID = "com.metrolist.desktop"
+private const val APP_ID = "com.soundsphere.desktop"
 private const val REPLY_TIMEOUT_MILLIS = 5_000L
 
 // The idle flag has this value in both org.gnome.SessionManager and the desktop portal.
@@ -36,7 +36,7 @@ private class InhibitService(
 private val inhibitServices =
     listOf(
         InhibitService("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "ss") { reason ->
-            arrayOf("Metrolist", reason)
+            arrayOf("Soundsphere", reason)
         },
         InhibitService("org.gnome.SessionManager", "/org/gnome/SessionManager", "org.gnome.SessionManager", "susu") { reason ->
             arrayOf(APP_ID, UInt32(0), reason, UInt32(INHIBIT_IDLE))

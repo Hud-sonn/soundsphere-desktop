@@ -7,6 +7,7 @@ import com.metrolist.shared.constants.LyricsOpenRouterOAuthKey
 import com.metrolist.shared.constants.LyricsOpenRouterOAuthSessionKey
 import com.metrolist.shared.constants.RemoteApiClientsKey
 import com.metrolist.shared.constants.SonosphereTokenKey
+import com.metrolist.shared.constants.SoundsphereSessionKey
 import com.metrolist.shared.constants.TealAppPasswordKey
 
 internal val secureSettingsKeys =
@@ -21,6 +22,7 @@ internal val secureSettingsKeys =
         "lastFmSession",
         "listenBrainzToken",
         SonosphereTokenKey,
+        SoundsphereSessionKey,
         TealAppPasswordKey,
         "lyricsAiApiKey",
         "lyricsAiApiKeys",

@@ -102,7 +102,7 @@ data class SharedIntegrationsHost(
     val playback: IntegrationPlaybackState? = null,
     val playbackPosition: StateFlow<Long>? = null,
     val currentPositionMs: () -> Long = { playback?.positionMs ?: 0L },
-    val onStartDiscordLogin: (DiscordAuthSession) -> Unit,
+    val onStartDiscordLogin: (DiscordAuthSession) -> Unit = {},
     val onDiscordSettingsChanged: () -> Unit = {},
     val deviceConnect: DeviceConnectSettingsHost? = null,
     val listenTogetherManager: ListenTogetherManager? = null,
@@ -180,7 +180,7 @@ fun SharedIntegrationsScreen(
     modifier: Modifier = Modifier,
 ) {
     DisposableEffect(host.platform, Settings.shared.enableDiscordIntegration) {
-        setDiscordSettingsVisible(Settings.shared.enableDiscordIntegration)
+        setDiscordSettingsVisible(host.platform != SettingsPlatform.DESKTOP && Settings.shared.enableDiscordIntegration)
         onDispose { setDiscordSettingsVisible(false) }
     }
     val scope = rememberCoroutineScope()
@@ -331,7 +331,8 @@ private fun buildIntegrationsRegistry(
         host.onDiscordSettingsChanged()
     }
 
-    builder.page(
+    // Soundsphere has no Discord status, as in its Android app. The page stays for the Metrolist phone apps in this project.
+    if (host.platform != SettingsPlatform.DESKTOP) builder.page(
         id = SettingsPageId.DISCORD,
         title = stringResource(Res.string.brand_discord),
         subtitle =
@@ -751,7 +752,7 @@ private fun buildIntegrationsRegistry(
     builder.rootGroup(
         stringResource(Res.string.integrations),
         *listOfNotNull(
-            SettingsPageId.DISCORD,
+            SettingsPageId.DISCORD.takeIf { host.platform != SettingsPlatform.DESKTOP },
             SettingsPageId.SCROBBLING,
             SettingsPageId.DEVICE_CONNECT.takeIf { host.deviceConnect != null },
             SettingsPageId.REMOTE_API.takeIf { remoteApiSupported },

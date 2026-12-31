@@ -29,7 +29,7 @@ class YouTubeUrlParsingTest {
     fun wrappedVideoLinksPreserveTargetStartPosition() {
         val wrapped = "https://metrolist.cc/open?url=https%3A%2F%2Fyoutu.be%2FR93xV3v718s%3Ft%3D143s"
         assertEquals(143_000L, parseYouTubeStartPositionMs(wrapped))
-        assertEquals(143_000L, parseYouTubeStartPositionMs(wrapped.replace("https://metrolist.cc/", "metrolist://")))
+        assertEquals(143_000L, parseYouTubeStartPositionMs(wrapped.replace("https://metrolist.cc/", "soundsphere://")))
     }
 
     @Test
@@ -63,7 +63,7 @@ class YouTubeUrlParsingTest {
     fun podcastBrowseLinksUseValidatedHostsAndDistinctIds() {
         listOf(
             "https://music.youtube.com/browse/MPSP_show?si=shared",
-            "metrolist://browse/MPSP_show",
+            "soundsphere://browse/MPSP_show",
             "https://metrolist.cc/browse/MPSP_show",
         ).forEach {
             assertEquals("MPSP_show", parseYouTubePodcastId(it))
@@ -142,7 +142,7 @@ class YouTubeUrlParsingTest {
 
     @Test
     fun parsesMetrolistCustomScheme() {
-        val parsed = parseYouTubeUrl("metrolist://watch?v=R93xV3v718s")
+        val parsed = parseYouTubeUrl("soundsphere://watch?v=R93xV3v718s")
         assertEquals("R93xV3v718s", assertIs<YouTubeUrlParser.ParsedUrl.Video>(parsed).id)
     }
 
@@ -151,9 +151,9 @@ class YouTubeUrlParsingTest {
         val target = "https://music.youtube.com/watch?v=R93xV3v718s&t=143s"
         val encoded = "https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3DR93xV3v718s%26t%3D143s"
         for (link in listOf(
-            "metrolist://open?url=$encoded",
-            "METROLIST://OPEN?url=$encoded&source=share",
-            "metrolist://open?source=share&url=$encoded",
+            "soundsphere://open?url=$encoded",
+            "SOUNDSPHERE://OPEN?url=$encoded&source=share",
+            "soundsphere://open?source=share&url=$encoded",
         )) {
             assertEquals(target, normalizeMetrolistShareUrl(link), link)
             assertEquals("R93xV3v718s", assertIs<YouTubeUrlParser.ParsedUrl.Video>(parseYouTubeUrl(link)).id)
@@ -162,19 +162,19 @@ class YouTubeUrlParsingTest {
 
     @Test
     fun parsesMetrolistCustomSchemeNineDigitId() {
-        val parsed = parseYouTubeUrl("metrolist://watch?v=123456789")
+        val parsed = parseYouTubeUrl("soundsphere://watch?v=123456789")
         assertEquals("123456789", assertIs<YouTubeUrlParser.ParsedUrl.Video>(parsed).id)
     }
 
     @Test
     fun extractsListenTogetherRoomCodes() {
-        assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("metrolist://party?r=listentogetherid"))
+        assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("soundsphere://party?r=listentogetherid"))
         assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("https://metrolist.cc/party?r=listentogetherid"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://party?r=ROOM1234"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://listen?code=ROOM1234"))
+        assertEquals("ROOM1234", extractListenTogetherRoomCode("soundsphere://party?r=ROOM1234"))
+        assertEquals("ROOM1234", extractListenTogetherRoomCode("soundsphere://listen?code=ROOM1234"))
         assertEquals("ROOM1234", extractListenTogetherRoomCode("https://metrolist.cc/listen?code=ROOM1234"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://listen-together/ROOM1234"))
-        assertTrue(isListenTogetherUrl("metrolist://party?r=listentogetherid"))
+        assertEquals("ROOM1234", extractListenTogetherRoomCode("soundsphere://listen-together/ROOM1234"))
+        assertTrue(isListenTogetherUrl("soundsphere://party?r=listentogetherid"))
         assertNull(extractListenTogetherRoomCode("https://example.com/party?r=listentogetherid"))
         assertNull(extractListenTogetherRoomCode("not a url"))
     }

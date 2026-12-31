@@ -80,7 +80,7 @@ internal suspend fun MusicDatabase.initializeDesktopHistory(
 
 internal fun readLegacyHistory(file: File): List<StoredHistoryPlay> {
     check(file.isFile) { "Legacy history source is not a regular file: $file" }
-    val snapshotDir = Files.createTempDirectory("metrolist-history-import").toFile()
+    val snapshotDir = Files.createTempDirectory("soundsphere-history-import").toFile()
     val snapshot = File(snapshotDir, "snapshot.db")
     try {
         DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { db ->
@@ -188,8 +188,8 @@ data class HistoryStat(
 )
 
 object HistoryRepository {
-    private val oldFile get() = File(System.getProperty("user.home"), ".metrolist/history.db")
-    private val xdgFile get() = File(XdgUtils.getXdgDataHome(), "metrolist/history.db")
+    private val oldFile get() = File(System.getProperty("user.home"), ".soundsphere/history.db")
+    private val xdgFile get() = File(XdgUtils.getXdgDataHome(), "soundsphere/history.db")
     private val database get() = GlobalContext.get().get<MusicDatabase>()
     private var initialized = false
 

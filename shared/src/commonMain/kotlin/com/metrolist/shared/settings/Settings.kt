@@ -242,6 +242,7 @@ import com.metrolist.shared.constants.SlimNavBarKey
 import com.metrolist.shared.constants.SongShareLinkKey
 import com.metrolist.shared.constants.SonosphereEnabledKey
 import com.metrolist.shared.constants.SonosphereTokenKey
+import com.metrolist.shared.constants.SoundsphereSessionKey
 import com.metrolist.shared.constants.SonosphereUseNowPlayingKey
 import com.metrolist.shared.constants.SonosphereUsernameKey
 import com.metrolist.shared.constants.SpeedDialArtworkRefreshTimesKey
@@ -387,6 +388,9 @@ class Settings(
     var accountChannelHandle by preference("")
     var accountThumbnail by preference("")
     var spotifySession by preference("")
+
+    /** Read it through SoundsphereAccount. */
+    var soundsphereSession by preference(SoundsphereSessionKey, "")
 
     private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
     var appLanguage: String
@@ -859,8 +863,8 @@ class Settings(
     var discordButton1Text by preference("Listen on YouTube Music")
     var discordButton1Url by preference("{song.url}")
     var discordButton2Enabled by preference(true)
-    var discordButton2Text by preference("Visit Metrolist")
-    var discordButton2Url by preference("https://github.com/MetrolistGroup/Metrolist")
+    var discordButton2Text by preference("Visit Soundsphere")
+    var discordButton2Url by preference("https://github.com/Hud-sonn/soundsphere")
     var discordUsername by preference("")
     var discordName by preference("")
     var discordAvatar by preference("")
@@ -1632,6 +1636,7 @@ class Settings(
                     "deviceConnectPairedDevices",
                     RemoteApiClientsKey,
                     "spotifySession",
+                    SoundsphereSessionKey,
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
                 )

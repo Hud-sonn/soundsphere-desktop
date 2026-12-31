@@ -73,7 +73,7 @@ import com.metrolist.shared.generated.resources.account_logout_confirm
 import com.metrolist.shared.generated.resources.account_logout_message
 import com.metrolist.shared.generated.resources.account_menu_license
 import com.metrolist.shared.generated.resources.account_menu_title
-import com.metrolist.shared.generated.resources.account_sign_in
+import com.metrolist.shared.generated.resources.account_sign_in_youtube
 import com.metrolist.shared.generated.resources.account_user_icon
 import com.metrolist.shared.generated.resources.action_logout
 import com.metrolist.shared.generated.resources.cancel
@@ -121,6 +121,7 @@ fun AccountMenu(
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
+    afterAccountContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
 ) {
     val dismissal = remember { AccountMenuDismissal() }
     val density = LocalDensity.current
@@ -198,6 +199,7 @@ fun AccountMenu(
                 initialFocusRequester = initialFocusRequester,
                 focusModifier = focusModifier,
                 afterMenuContent = afterMenuContent,
+                afterAccountContent = afterAccountContent,
             )
         }
     }
@@ -236,6 +238,7 @@ internal fun AccountMenuContent(
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
+    afterAccountContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -301,6 +304,8 @@ internal fun AccountMenuContent(
                 )
             }
         }
+
+        afterAccountContent?.invoke(this, onDismiss)
 
         if (showHistory || statisticsVisible) {
             AccountMenuGroup(Modifier.expressiveEntrance(2)) {
@@ -488,10 +493,10 @@ private fun AccountMenuHero(
         if (isSignedIn) {
             accountName?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.account_user_icon)
         } else {
-            stringResource(Res.string.account_sign_in)
+            stringResource(Res.string.account_sign_in_youtube)
         }
     val subtitle = accountSubtitle?.takeIf { isSignedIn && it.isNotBlank() }
-    val avatarAction = stringResource(if (isSignedIn) Res.string.switch_youtube_channel else Res.string.account_sign_in)
+    val avatarAction = stringResource(if (isSignedIn) Res.string.switch_youtube_channel else Res.string.account_sign_in_youtube)
     val avatarDescription = stringResource(Res.string.account_user_icon)
 
     Row(

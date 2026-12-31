@@ -1,5 +1,4 @@
 package com.metrolist.shared.utils
 
-import com.metrolist.shared.BuildConfig
-
-fun isCrashReportingAvailable(appVersion: String = BuildConfig.APP_VERSION): Boolean = '+' !in appVersion
+/** Soundsphere has no remote crash reporting; crash logs stay on the device. */
+fun isCrashReportingAvailable(): Boolean = false

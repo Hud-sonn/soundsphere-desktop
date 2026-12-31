@@ -19,7 +19,6 @@ import com.metrolist.desktop.utils.AppLogger
 import com.metrolist.desktop.utils.WaylandScale
 import com.metrolist.shared.api.artwork.AnimatedArtworkService
 import com.metrolist.shared.api.artwork.DirectCanvasProvider
-import com.metrolist.shared.discord.DiscordRpcManager
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.could_not_download_update_manager
@@ -249,8 +248,6 @@ object AppState {
             val _ = runCatching { animatedArtworkService.dispose() }
         }
         scope.coroutineContext[Job]?.cancelAndJoin()
-        DiscordRpcManager
-            .destroy()
         val _ = runCatching { GlobalYouTube.close() }
     }
 }

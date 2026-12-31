@@ -1,8 +1,8 @@
-app-id: com.metrolist.desktop
+app-id: com.soundsphere.desktop
 runtime: org.gnome.Platform
 runtime-version: "51"
 sdk: org.gnome.Sdk
-command: com.metrolist.desktop
+command: com.soundsphere.desktop
 
 build-options:
   env:
@@ -61,19 +61,19 @@ modules:
         path: ..
         branch: main
       - type: file
-        path: com.metrolist.desktop.desktop
+        path: com.soundsphere.desktop.desktop
       - type: file
-        path: com.metrolist.desktop.metainfo.xml
+        path: com.soundsphere.desktop.metainfo.xml
       - type: file
-        path: com.metrolist.desktop.png
+        path: com.soundsphere.desktop.png
       - type: file
-        path: com.metrolist.desktop.svg
+        path: com.soundsphere.desktop.svg
     build-commands:
       - ./gradlew clean :desktopApp:verifyReleaseDistributableJars --no-daemon --no-build-cache --no-configuration-cache
       - mkdir -p /app
-      - cp -r desktopApp/build/compose/binaries/main-release/app/Metrolist/* /app/
+      - cp -r desktopApp/build/compose/binaries/main-release/app/Soundsphere/* /app/
       - |
-        cat > /app/bin/com.metrolist.desktop <<'LAUNCHER'
+        cat > /app/bin/com.soundsphere.desktop <<'LAUNCHER'
         #!/bin/sh
         export SKIKO_WAYLAND="${SKIKO_WAYLAND:-1}"
         if [ -n "${WAYLAND_DISPLAY:-}" ] || [ -S "${XDG_RUNTIME_DIR:-}/wayland-0" ]; then has_wayland=1; else has_wayland=0; fi
@@ -92,17 +92,17 @@ modules:
         export WEBKIT_DISABLE_COMPOSITING_MODE=1
         export LC_NUMERIC=C
         DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-        exec "$DIR/Metrolist" "$@"
+        exec "$DIR/Soundsphere" "$@"
         LAUNCHER
-      - chmod +x /app/bin/com.metrolist.desktop
+      - chmod +x /app/bin/com.soundsphere.desktop
       - mkdir -p /app/share/metainfo
       - |
         APP_VERSION="$(grep '^appVersion=' gradle.properties | cut -d= -f2)"
         BUILD_DATE="$(date +%Y-%m-%d)"
         sed -e "s/@VERSION@/$APP_VERSION/" -e "s/@DATE@/$BUILD_DATE/" \
-          com.metrolist.desktop.metainfo.xml > /app/share/metainfo/com.metrolist.desktop.metainfo.xml
-      - install -Dm644 com.metrolist.desktop.desktop /app/share/applications/com.metrolist.desktop.desktop
-      - install -Dm644 com.metrolist.desktop.png /app/share/icons/hicolor/512x512/apps/com.metrolist.desktop.png
-      - install -Dm644 com.metrolist.desktop.svg /app/share/icons/hicolor/scalable/apps/com.metrolist.desktop.svg
+          com.soundsphere.desktop.metainfo.xml > /app/share/metainfo/com.soundsphere.desktop.metainfo.xml
+      - install -Dm644 com.soundsphere.desktop.desktop /app/share/applications/com.soundsphere.desktop.desktop
+      - install -Dm644 com.soundsphere.desktop.png /app/share/icons/hicolor/512x512/apps/com.soundsphere.desktop.png
+      - install -Dm644 com.soundsphere.desktop.svg /app/share/icons/hicolor/scalable/apps/com.soundsphere.desktop.svg
     cleanup:
       - /jdk

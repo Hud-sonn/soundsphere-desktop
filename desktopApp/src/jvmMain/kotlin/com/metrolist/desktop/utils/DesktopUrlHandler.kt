@@ -5,8 +5,6 @@
 
 package com.metrolist.desktop.utils
 
-import com.metrolist.desktop.auth.DesktopDiscordLogin
-import com.metrolist.desktop.auth.parseDiscordLoginCallback
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.content.ArtistState
@@ -62,7 +60,6 @@ object DesktopUrlHandler {
     fun canHandle(rawInput: String?): Boolean {
         if (rawInput.isNullOrBlank()) return false
         val normalized = normalizeUrl(rawInput) ?: return false
-        if (parseDiscordLoginCallback(normalized) != null) return true
         if (isListenTogetherUrl(normalized)) return true
         return parseYouTubePodcastId(normalized) != null || parseYouTubeUrl(normalized) != null ||
             parseExternalMusicLink(normalized) != null
@@ -94,8 +91,8 @@ object DesktopUrlHandler {
                 .trim()
         if (trimmed.isEmpty()) return null
 
-        if (trimmed.startsWith("metrolist://", ignoreCase = true)) {
-            val afterScheme = trimmed.substring("metrolist://".length)
+        if (trimmed.startsWith("soundsphere://", ignoreCase = true)) {
+            val afterScheme = trimmed.substring("soundsphere://".length)
             if (afterScheme.startsWith("open?url=", ignoreCase = true)) {
                 val encoded = afterScheme.substring("open?url=".length)
                 val decoded = runCatching { URLDecoder.decode(encoded, StandardCharsets.UTF_8) }.getOrDefault(encoded)
@@ -119,7 +116,6 @@ object DesktopUrlHandler {
 
     private fun executeOpenUrl(url: String) {
         ComposeTrayManager.showWindow()
-        if (parseDiscordLoginCallback(url) != null && DesktopDiscordLogin.flow.handleCallback(url)) return
 
         val roomCode = extractListenTogetherRoomCode(url)
         if (roomCode != null) {

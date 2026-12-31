@@ -72,6 +72,10 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+-keepclassmembers enum com.soundsphere.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
 -keepclassmembers enum dev.nyx.** {
     public static **[] values();
     public static ** valueOf(java.lang.String);
@@ -100,7 +104,6 @@
 -keep interface io.github.kdroidfilter.** { *; }
 -keep class uniffi.** { *; }
 -keep interface uniffi.** { *; }
--keep class io.sentry.** { *; }
 -keep class org.bytedeco.** { *; }
 # FileKit opens Linux portal file dialogs through dbus-java, which is reflection-backed.
 -keep class org.freedesktop.dbus.** { *; }

@@ -148,7 +148,6 @@ import com.metrolist.desktop.utils.MacDockIcon
 import com.metrolist.desktop.utils.MatugenColors
 import com.metrolist.desktop.utils.NativeMemoryTrimmer
 import com.metrolist.desktop.utils.STOP_OMARCHY_URL
-import com.metrolist.desktop.utils.SentryManager
 import com.metrolist.desktop.utils.SkiaCacheCleaner
 import com.metrolist.desktop.utils.SystemMediaManager
 import com.metrolist.desktop.utils.TaskbarProgressManager
@@ -190,9 +189,8 @@ import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.crash.redactCrashReport
 import com.metrolist.shared.db.DatabaseDowngradeException
 import com.metrolist.shared.db.MusicDatabase
-import com.metrolist.shared.discord.DiscordRpcManager
-import com.metrolist.shared.discord.observeDiscordInitialization
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.app_icon
 import com.metrolist.shared.generated.resources.action_login
 import com.metrolist.shared.generated.resources.action_not_now
 import com.metrolist.shared.generated.resources.app_name
@@ -256,7 +254,6 @@ import com.metrolist.shared.ui.navigation.Navigator
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.rememberNavigationState
 import com.metrolist.shared.ui.playback.LocalPlaybackController
-import com.metrolist.shared.ui.screens.SupportPrompt
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.utils.LocalMouseScrollFactors
 import com.metrolist.shared.ui.utils.LocalSmoothWheelStep
@@ -266,8 +263,11 @@ import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
-import com.metrolist.shared.utils.isCrashReportingAvailable
 import com.metrolist.shared.youtube.di.sharedModule
+import com.soundsphere.desktop.account.SoundsphereAccountDialog
+import com.soundsphere.desktop.account.soundsphereServerUrls
+import com.soundsphere.shared.account.SoundsphereAccount
+import com.soundsphere.shared.account.SoundsphereApi
 import dev.nucleusframework.core.runtime.NucleusApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -368,15 +368,8 @@ private fun DesktopWindowScope.AppContent(
         SideEffect { checkDarkMode(isDarkCaption) }
         var onboardingComplete by remember { mutableStateOf(Settings.shared.desktopOnboardingComplete) }
         if (!onboardingComplete) {
-            DesktopOnboarding { sendCrashReports, openLogin ->
-                if (isCrashReportingAvailable()) {
-                    if (Settings.shared.desktopPendingOnboardingSentryConsent.isNotBlank()) {
-                        Settings.shared.desktopPendingOnboardingSentryConsent = sendCrashReports.toString()
-                    }
-                    Settings.shared.sentryEnabled = sendCrashReports
-                }
+            DesktopOnboarding { openLogin ->
                 Settings.shared.desktopOnboardingComplete = true
-                applicationScope.launch(Dispatchers.IO) { SentryManager.initialize() }
                 if (openLogin) {
                     UiState.showSignIn = true
                     UiState.showSwitchChannel = false
@@ -394,7 +387,6 @@ private fun DesktopWindowScope.AppContent(
             DesktopImageLoader.create(context)
         }
         UpdateArtworkTheme()
-        SupportPrompt()
         val matugenEnabled = Settings.shared.matugenTheme
         LaunchedEffect(matugenEnabled) {
             if (matugenEnabled) MatugenColors.watch()
@@ -473,6 +465,9 @@ private fun DesktopWindowScope.AppContent(
                         UiState.appRefreshKey++
                     },
                 )
+            }
+            PopupVisibility(visible = UiState.showSoundsphereAccount) {
+                SoundsphereAccountDialog(onDismiss = { UiState.showSoundsphereAccount = false })
             }
             if (UiState.showSignIn || UiState.showSwitchChannel) {
                 val isSwitchingChannel = UiState.showSwitchChannel
@@ -786,7 +781,7 @@ private fun showStartupErrorDialog(
 private suspend fun startupRuntimeAvailable(): Boolean {
     var probe: Path? = null
     return try {
-        probe = Files.createTempFile("metrolist-startup-", ".tmp")
+        probe = Files.createTempFile("soundsphere-startup-", ".tmp")
         Files.write(probe, ByteArray(4096))
         Class.forName("org.sqlite.JDBC")
         DriverManager.getConnection("jdbc:sqlite::memory:").use { }
@@ -795,14 +790,14 @@ private suspend fun startupRuntimeAvailable(): Boolean {
         if (error !is Exception && error !is LinkageError) throw error
         val location = System.getProperty("java.io.tmpdir")
         val message =
-            "Metrolist cannot initialize its native runtime or temporary storage.\n\n" +
+            "Soundsphere cannot initialize its native runtime or temporary storage.\n\n" +
                 "Location: $location\n" +
                 "Error: ${error.message ?: error::class.simpleName}\n\n" +
-                "Free disk space or adjust the temporary directory, then restart Metrolist."
+                "Free disk space or adjust the temporary directory, then restart Soundsphere."
         System.err.println(message)
         error.printStackTrace(System.err)
         withTimeoutOrNull(3_000L) { startup.windowShown.await() }
-        showStartupErrorDialog(message, "Metrolist startup error")
+        showStartupErrorDialog(message, "Soundsphere startup error")
         false
     } finally {
         probe?.let { val _ = runCatching { Files.deleteIfExists(it) } }
@@ -834,7 +829,6 @@ private fun shutdownApp(onComplete: () -> Unit) {
     }
     shutdownScope.launch {
         try {
-            val _ = runCatching { DiscordRpcManager.destroy() }
             // Bounded: after a fatal error the composition may never dispose, and cleanup must still run.
             withTimeoutOrNull(UI_DISPOSE_TIMEOUT_MS) {
                 withContext(Dispatchers.Main) { uiVisible = false }
@@ -854,7 +848,6 @@ private fun shutdownApp(onComplete: () -> Unit) {
                 val _ = runCatching { PlayerState.player.release() }
                 val _ = runCatching { DesktopImageLoader.release() }
                 val _ = runCatching { DesktopAnimatedArtworkCache.shutdownIfInitialized() }
-                val _ = runCatching { SentryManager.shutdown() }
                 deviceConnectRelease.join()
             }
             val _ = runCatching { stopKoin() }
@@ -896,9 +889,6 @@ internal fun runBoundedShutdown(
 }
 
 private fun installGracefulShutdownSignals() {
-    Runtime.getRuntime().addShutdownHook(
-        Thread({ runBlocking { DiscordRpcManager.destroy() } }, "DiscordPresenceShutdown"),
-    )
     val handler =
         SignalHandler { signal ->
             AppLogger.info("Main", "Received ${signal.name} signal, shutting down")
@@ -1127,7 +1117,7 @@ private fun runDesktopApp(args: Array<String>) {
         DesktopUrlHandler.handleUrl(url)
     }
     if (!settings.desktopOnboardingInitialized) {
-        settings.desktopOnboardingComplete = File(XdgUtils.getXdgDataHome(), "metrolist/metrolist.db").isFile
+        settings.desktopOnboardingComplete = File(XdgUtils.getXdgDataHome(), "soundsphere/metrolist.db").isFile
         settings.desktopOnboardingInitialized = true
     }
     // Onboarding needs the window, so a first launch ignores the flag.
@@ -1136,12 +1126,6 @@ private fun runDesktopApp(args: Array<String>) {
         // The hidden window draws no frame, so the stages that wait for one complete here and after the backend starts.
         startup.windowShown.complete(Unit)
         startup.frameDrawn(backendReady = false)
-    }
-    if (isCrashReportingAvailable()) {
-        settings.desktopPendingOnboardingSentryConsent.takeIf(String::isNotBlank)?.let { consent ->
-            settings.sentryEnabled = consent.toBooleanStrict()
-            settings.desktopPendingOnboardingSentryConsent = ""
-        }
     }
     DesktopLocaleManager.apply(settings.appLanguage)
 
@@ -1159,7 +1143,7 @@ private fun runDesktopApp(args: Array<String>) {
     flushDesktopCredentialWarnings()
     startup.trace("settings")
 
-    AppLogger.info("Main", "Metrolist starting up")
+    AppLogger.info("Main", "Soundsphere starting up")
     AppLogger.info("Main", "OS: ${OsUtil.name}")
     val javaVersion = Runtime.version()
     AppLogger.info(
@@ -1242,7 +1226,7 @@ private fun runDesktopApp(args: Array<String>) {
                     .onFailure { AppLogger.warning("Main", "Failed to clear legacy queued scrobbles", it) }
                 // Versions up to 14.x downloaded a 50 MB PO token helper here. Nothing uses it now.
                 // Deletes by name, because deleteRecursively() would follow a linked directory.
-                val helperDirectory = File(XdgUtils.getXdgCacheHome(), "metrolist/bgutil-pot-provider")
+                val helperDirectory = File(XdgUtils.getXdgCacheHome(), "soundsphere/bgutil-pot-provider")
                 helperDirectory.listFiles { file -> file.name.startsWith("bgutil-") }?.forEach(File::delete)
                 helperDirectory.delete()
             }
@@ -1317,6 +1301,8 @@ private fun runDesktopApp(args: Array<String>) {
         fetchAnonymousVisitorData()
 
         AuthState.loadSession()
+        SoundsphereAccount.configure(SoundsphereApi(soundsphereServerUrls()))
+        applicationScope.launch { SoundsphereAccount.keepSessionFresh() }
         PlayerState.onDependenciesReady()
         if (!settings.credentialsPending || (!isLinux && !OsUtil.isMac)) {
             PlayerState.onSessionReady()
@@ -1338,10 +1324,6 @@ private fun runDesktopApp(args: Array<String>) {
                             withContext(Dispatchers.Main) {
                                 refreshRecoveredDesktopCredentials()
                                 ScrobbleSessions.restorePersistedAccounts()
-                                if (settings.enableDiscordIntegration) {
-                                    DiscordRpcManager.init(GlobalYouTube.client)
-                                }
-                                settings.discordAccessToken.takeIf { it.isNotBlank() }?.let(DiscordRpcManager::reconnectWithToken)
                                 GlobalYouTube.applyContentRegion(
                                     contentCountry = settings.contentCountry,
                                     contentLanguage = settings.contentLanguage,
@@ -1387,13 +1369,6 @@ private fun runDesktopApp(args: Array<String>) {
             } catch (error: Exception) {
                 AppLogger.warning("Main", "Failed to reconcile song cache", error)
             }
-        }
-        applicationScope.launch(Dispatchers.IO) {
-            if (settings.desktopOnboardingComplete) SentryManager.initialize()
-            SentryManager.reportPlaybackClientStats()
-        }
-        applicationScope.launch {
-            observeDiscordInitialization { DiscordRpcManager.init(GlobalYouTube.client) }
         }
         SkiaCacheCleaner.initialize()
         NativeMemoryTrimmer.initialize()
@@ -1541,21 +1516,7 @@ private fun runDesktopApp(args: Array<String>) {
         val iconColor =
             UiState.seedColor
 
-        val dynamicIcon =
-            remember(iconColor) {
-                object : Painter() {
-                    override val intrinsicSize: Size = Size(256f, 256f)
-
-                    override fun DrawScope.onDraw() {
-                        drawCircle(
-                            brush = iconGradient(iconColor, Offset.Zero, Offset(size.width, size.height)),
-                            radius = size.minDimension / 2,
-                            center = center,
-                        )
-                        drawIconLogo(logoPainter, iconColor, Offset.Zero, size)
-                    }
-                }
-            }
+        val windowIcon = painterResource(Res.drawable.app_icon)
 
         if (OsUtil.isMac) {
             // macOS icons sit inside a "squircle" (rounded-square) inset from the full canvas,
@@ -1640,7 +1601,7 @@ private fun runDesktopApp(args: Array<String>) {
             }
         }
 
-        val appTitle = if (BuildConfig.DEBUG) "Metrolist Debug" else "Metrolist"
+        val appTitle = if (BuildConfig.DEBUG) "Soundsphere Debug" else "Soundsphere"
         val windowTitle =
             if (backendReady) {
                 PlayerState.currentTrack?.takeIf { it.title.isNotBlank() }?.let { track ->
@@ -1657,7 +1618,7 @@ private fun runDesktopApp(args: Array<String>) {
             visible = !ComposeTrayManager.isHiddenAtStart,
             frameStyle = if (!OsUtil.isWindows && !useSystemWindowFrame) WindowFrameStyle.Custom else WindowFrameStyle.System,
             transparent = false,
-            icon = dynamicIcon,
+            icon = windowIcon,
             minimumSize = DpSize(800.dp, 500.dp),
         ) {
             LaunchedEffect(awtFrame, taoWindow) {

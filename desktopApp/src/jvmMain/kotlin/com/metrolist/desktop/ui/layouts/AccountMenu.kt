@@ -49,12 +49,16 @@ import com.metrolist.shared.generated.resources.account_retry_cleanup
 import com.metrolist.shared.generated.resources.account_unlock_keyring
 import com.metrolist.shared.generated.resources.account_update_available
 import com.metrolist.shared.generated.resources.account_webview_remove_failed
+import com.metrolist.shared.generated.resources.soundsphere_account
+import com.metrolist.shared.generated.resources.soundsphere_account_menu_hint
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.desktopKeyringPromptClosed
 import com.metrolist.shared.settings.requestDesktopKeyringPrompt
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.settings.SettingsNavigationRow
 import com.metrolist.shared.utils.OsUtil
+import com.soundsphere.shared.account.SoundsphereAccount
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import com.metrolist.shared.ui.components.AccountMenu as SharedAccountMenu
@@ -118,6 +122,19 @@ fun AccountMenu(onDismiss: () -> Unit) {
         onLogout = performLogout,
         isLoggingOut = isLoggingOut,
         menuMaxWidth = 432.dp,
+        afterAccountContent = { dismiss ->
+            val profile = SoundsphereAccount.profile
+            SettingsNavigationRow(
+                title = profile?.username ?: stringResource(Res.string.soundsphere_account),
+                subtitle = profile?.email ?: stringResource(Res.string.soundsphere_account_menu_hint),
+                icon = MetrolistIcons.Outlined.AccountCircle,
+                iconSize = 28.dp,
+                iconTint = colorScheme.primary,
+                first = true,
+                last = true,
+                onClick = { dismiss { UiState.showSoundsphereAccount = true } },
+            )
+        },
         afterMenuContent = { dismiss ->
             val credentialsPending = Settings.shared.credentialsPending
             val keyringPromptClosed by desktopKeyringPromptClosed.collectAsState()

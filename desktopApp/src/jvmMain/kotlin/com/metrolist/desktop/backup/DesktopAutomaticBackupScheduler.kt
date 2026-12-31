@@ -43,7 +43,7 @@ object DesktopAutomaticBackupScheduler {
                 while (true) {
                     snapshotFlow { settings.credentialsPending }.first { !it }
                     if (pruningPending) {
-                        val directory = File(XdgUtils.getXdgDataHome(), "metrolist/automatic-backups")
+                        val directory = File(XdgUtils.getXdgDataHome(), "soundsphere/automatic-backups")
                         val pruneResult = withContext(Dispatchers.IO) { runCatching { pruneBackups(directory) } }
                         pruningPending = pruneResult.isFailure
                         if (pruneResult.isFailure) {
@@ -55,7 +55,7 @@ object DesktopAutomaticBackupScheduler {
                     }
                     val now = System.currentTimeMillis()
                     if (isAutoBackupDue(settings.autoBackupLastSuccessEpochMillis, now, frequency)) {
-                        val directory = File(XdgUtils.getXdgDataHome(), "metrolist/automatic-backups")
+                        val directory = File(XdgUtils.getXdgDataHome(), "soundsphere/automatic-backups")
                         val destination = File(directory, "${defaultBackupFilename(BACKUP_FILENAME_PREFIX)}.zip")
                         val result =
                             withContext(Dispatchers.IO + NonCancellable) {
@@ -94,7 +94,7 @@ object DesktopAutomaticBackupScheduler {
     }
 
     fun listBackups(): List<File> =
-        File(XdgUtils.getXdgDataHome(), "metrolist/automatic-backups")
+        File(XdgUtils.getXdgDataHome(), "soundsphere/automatic-backups")
             .listFiles { file -> file.isFile && file.extension == "zip" }
             .orEmpty()
             .sortedByDescending(File::lastModified)
@@ -112,7 +112,7 @@ object DesktopAutomaticBackupScheduler {
                 .forEach { check(it.delete()) { "Could not remove expired automatic backup" } }
         }
 
-    private const val BACKUP_FILENAME_PREFIX = "metrolist-backup"
+    private const val BACKUP_FILENAME_PREFIX = "soundsphere-backup"
     private const val FAILURE_RETRY_MILLIS = 5 * 60 * 1_000L
     private const val MAX_RETAINED_BACKUPS = 10
 }

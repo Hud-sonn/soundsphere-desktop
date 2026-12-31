@@ -173,11 +173,11 @@ object SongCacheManager {
     private val settingsDir by lazy {
         File(
             XdgUtils.getXdgConfigHome(),
-            "metrolist",
+            "soundsphere",
         ).also { check(it.mkdirs() || it.isDirectory) }
     }
     private val cacheSettingsFile by lazy { File(settingsDir, "cache.properties") }
-    private val cacheRoot by lazy { File(XdgUtils.getXdgCacheHome(), "metrolist") }
+    private val cacheRoot by lazy { File(XdgUtils.getXdgCacheHome(), "soundsphere") }
     val cacheDir: File by lazy {
         File(cacheRoot, "cache").also { check(it.mkdirs() || it.isDirectory) }
     }

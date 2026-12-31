@@ -129,7 +129,7 @@ class LyricsTranslationClient(
         }
 
     private val openCodeSessionId =
-        "metrolist-" + Random.nextBytes(16).joinToString("") { it.toUByte().toString(16).padStart(2, '0') }
+        "soundsphere-" + Random.nextBytes(16).joinToString("") { it.toUByte().toString(16).padStart(2, '0') }
 
     private fun isOpenCodeGoRequest(
         provider: String,
@@ -151,7 +151,7 @@ class LyricsTranslationClient(
     ) {
         if (!isOpenCodeGoRequest(provider, url)) return
         header("x-opencode-session", openCodeSessionId)
-        header("User-Agent", "Metrolist")
+        header("User-Agent", "Soundsphere")
     }
 
     suspend fun translateLyricsLines(
@@ -629,8 +629,8 @@ class LyricsTranslationClient(
             parse = ::extractOpenAiContent,
             applyHeaders = {
                 if (apiKey.isNotBlank()) header("Authorization", "Bearer ${apiKey.trim()}")
-                header("HTTP-Referer", "https://github.com/MetrolistGroup/Metrolist")
-                header("X-Title", "Metrolist")
+                header("HTTP-Referer", "https://github.com/Hud-sonn/soundsphere")
+                header("X-Title", "Soundsphere")
                 applyOpenCodeGoHeaders(provider, url)
             },
         )

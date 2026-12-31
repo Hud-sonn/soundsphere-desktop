@@ -66,8 +66,8 @@ object DesktopBackupRestoreManager {
     internal var databaseFileOverride: File? = null
     internal var restoreDirOverride: File? = null
     internal val backupLock = ReentrantLock()
-    private val databaseFile get() = databaseFileOverride ?: File(XdgUtils.getXdgDataHome(), "metrolist/metrolist.db")
-    private val restoreDir get() = restoreDirOverride ?: File(XdgUtils.getXdgStateHome(), "metrolist/pending-restore")
+    private val databaseFile get() = databaseFileOverride ?: File(XdgUtils.getXdgDataHome(), "soundsphere/metrolist.db")
+    private val restoreDir get() = restoreDirOverride ?: File(XdgUtils.getXdgStateHome(), "soundsphere/pending-restore")
 
     fun backup(destination: File): Result<Unit> =
         backupLock.withLock {
@@ -173,7 +173,7 @@ object DesktopBackupRestoreManager {
                     entry = zip.nextEntry
                 }
             }
-            check(foundData) { "Backup does not contain Metrolist data" }
+            check(foundData) { "Backup does not contain Soundsphere data" }
             val stagedWal = File(restoreDir, "$BACKUP_DATABASE_ENTRY-wal")
             check(!stagedWal.exists() || File(restoreDir, BACKUP_DATABASE_ENTRY).exists()) { "Backup WAL has no database" }
             val portableSettings = File(restoreDir, BACKUP_SETTINGS_ENTRY).takeIf(File::exists)
@@ -377,7 +377,7 @@ object DesktopBackupRestoreManager {
                             "sh",
                             "-c",
                             $$"while kill -0 \"$1\" 2>/dev/null; do sleep 0.1; done; shift; exec \"$@\"",
-                            "metrolist-restart",
+                            "soundsphere-restart",
                             ProcessHandle.current().pid().toString(),
                         ) +
                             appCommand,

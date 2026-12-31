@@ -119,7 +119,7 @@ object LinuxSecretServiceProbe {
                 assertFalse(store.isPending)
                 settings.putString("lyricsAiApiKeys", "x".repeat(9000))
                 settings.putString("lyricsDeepLApiKey", "fake-large-write")
-                val attributes = listOf("service", "com.metrolist.desktop.cli-limit-test")
+                val attributes = listOf("service", "com.soundsphere.desktop.cli-limit-test")
                 val legacyPayload = "#Metrolist desktop secrets\nlyricsAiApiKeys=" + "x".repeat(9000)
                 assertEquals(
                     0,
@@ -176,7 +176,7 @@ object LinuxSecretServiceProbe {
                     1,
                     runLinuxCredentialCommand(
                         listOf("secret-tool", "store", "--label=Metrolist Desktop Secrets") +
-                            listOf("service", "com.metrolist.desktop", "schema", "metrolist-settings", "account", "desktop-secrets"),
+                            listOf("service", "com.soundsphere.desktop", "schema", "metrolist-settings", "account", "desktop-secrets"),
                         "innerTubeCookie=must-not-replace-unreadable",
                     ).exit,
                 )

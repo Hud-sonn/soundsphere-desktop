@@ -327,7 +327,7 @@ object MacMenuBarTemplateHelper {
         val objc = libObjC ?: return null
         val nsObjectClass = objc.objc_getClass("NSObject") ?: return null
 
-        val className = "MetrolistMenuDelegate"
+        val className = "SoundsphereMenuDelegate"
         var cls = objc.objc_getClass(className)
         if (cls == null) {
             cls = objc.objc_allocateClassPair(nsObjectClass, className, 0)

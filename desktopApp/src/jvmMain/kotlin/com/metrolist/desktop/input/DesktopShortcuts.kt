@@ -865,6 +865,7 @@ private fun isComposeModalActive(): Boolean =
         UiState.showSwitchChannel ||
         UiState.showLogViewer ||
         UiState.showTokenLogin ||
+        UiState.showSoundsphereAccount ||
         UiState.showFloatingSearch ||
         (UiState.showDeviceConnectPanel && UiState.isDeviceConnectPanelModal) ||
         UiState.showAppearanceSettings ||

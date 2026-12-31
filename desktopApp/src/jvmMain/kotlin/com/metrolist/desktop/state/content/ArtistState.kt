@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.DesktopNavigation
-import com.metrolist.desktop.state.playback.DiscordRpcState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.shared.api.artwork.ArtistArtworkFetchResult
 import com.metrolist.shared.api.lastfm.LastFM
@@ -56,8 +55,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.getString
 import org.koin.core.context.GlobalContext
+import java.util.LinkedHashMap
 
 object ArtistState {
+    /** Artist pictures already looked up, newest kept. Touched on the main thread only. */
+    val artistIconCache =
+        object : LinkedHashMap<String, String>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>): Boolean = size > 30
+        }
+
     private val database: MusicDatabase by lazy { GlobalContext.get().get() }
     private var artistLoadJob: Job? = null
     private var artistTracksJob: Job? = null
@@ -381,7 +387,7 @@ object ArtistState {
                                     ArtistSource.CUSTOM -> getCustomArtistBanner(artistId)
                                     else -> null
                                 }
-                            iconUrl?.let { DiscordRpcState.artistIconCache[artistId] = it }
+                            iconUrl?.let { artistIconCache[artistId] = it }
                         }
                         if (artistId != null) {
                             val bannerUrl =
@@ -508,7 +514,7 @@ object ArtistState {
                     }
                 if (photoUrl != null) {
                     withContext(Dispatchers.Main) {
-                        DiscordRpcState.artistIconCache[artistId] = photoUrl
+                        artistIconCache[artistId] = photoUrl
                     }
                 }
             } catch (e: Exception) {

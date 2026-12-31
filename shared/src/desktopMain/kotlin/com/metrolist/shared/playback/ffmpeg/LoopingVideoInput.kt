@@ -78,7 +78,7 @@ internal class LoopingVideoInput(
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
         try {
             startupDeadlineNs = deadline
-            val downloadFile = File.createTempFile("metrolist-loop-", ".media")
+            val downloadFile = File.createTempFile("soundsphere-loop-", ".media")
             temporary = downloadFile
             downloadFile.outputStream().use { output ->
                 if (isHlsArtworkUrl(url)) {

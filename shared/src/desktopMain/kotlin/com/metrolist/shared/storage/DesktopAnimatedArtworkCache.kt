@@ -65,22 +65,22 @@ class DesktopAnimatedArtworkCache internal constructor(
                 val directory =
                     when {
                         PortableMode.directory != null -> {
-                            File(XdgUtils.getXdgDataHome(), "metrolist")
+                            File(XdgUtils.getXdgDataHome(), "soundsphere")
                         }
 
                         System.getProperty("os.name").startsWith("Windows", ignoreCase = true) -> {
                             File(
                                 System.getenv("LOCALAPPDATA")?.takeIf(String::isNotBlank)?.let(::File) ?: File(home, "AppData/Local"),
-                                "Metrolist",
+                                "Soundsphere",
                             )
                         }
 
                         System.getProperty("os.name").startsWith("Mac", ignoreCase = true) -> {
-                            File(home, "Library/Application Support/Metrolist")
+                            File(home, "Library/Application Support/Soundsphere")
                         }
 
                         else -> {
-                            File(XdgUtils.getXdgDataHome(), "metrolist")
+                            File(XdgUtils.getXdgDataHome(), "soundsphere")
                         }
                     }
                 DesktopAnimatedArtworkCache(

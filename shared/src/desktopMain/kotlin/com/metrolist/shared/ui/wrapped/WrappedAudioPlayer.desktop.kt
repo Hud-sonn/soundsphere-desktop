@@ -11,7 +11,7 @@ import java.nio.file.Files
 import kotlin.concurrent.thread
 
 internal actual fun createWrappedAudioLibrary(onInterrupted: () -> Unit): WrappedAudioLibrary =
-    DesktopWrappedAudioLibrary(Files.createTempDirectory("metrolist-wrapped-").toFile())
+    DesktopWrappedAudioLibrary(Files.createTempDirectory("soundsphere-wrapped-").toFile())
 
 private class DesktopWrappedAudioLibrary(
     directory: File,

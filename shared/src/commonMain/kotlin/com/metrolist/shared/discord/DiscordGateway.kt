@@ -396,8 +396,8 @@ class DiscordGateway(
                     "properties",
                     buildJsonObject {
                         put("os", platformOs)
-                        put("browser", "Metrolist")
-                        put("device", "Metrolist")
+                        put("browser", "Soundsphere")
+                        put("device", "Soundsphere")
                     },
                 )
                 put("compress", false)
