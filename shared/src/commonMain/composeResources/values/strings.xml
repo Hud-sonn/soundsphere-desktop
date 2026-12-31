@@ -5757,6 +5757,7 @@
     <string name="deselect_track_by_artist">Deselect %1$s by %2$s</string>
     <string name="pause_track_by_artist">Pause %1$s by %2$s</string>
     <string name="settings_requires_enabled">Enable %1$s to change this setting</string>
+    <string name="theme_color_earthy">Earthy</string>
     <string name="theme_color_purple">Purple</string>
     <string name="theme_color_teal">Teal</string>
     <string name="theme_color_green">Green</string>
@@ -6305,6 +6306,8 @@
     <string name="blend_sign_in_to_join">Sign in to Soundsphere to join.</string>
     <string name="blend_save_copy">Save to my library</string>
     <string name="blend_link_gone">This invite doesn't work anymore.</string>
+    <string name="soundsphere_font" translatable="false">Hanken Grotesk</string>
+    <string name="soundsphere_font_description">The Soundsphere font</string>
     <string name="ai_playlist_title">Create with AI</string>
     <string name="ai_playlist_hint">Describe a time, a feeling or a sound, and get a playlist.</string>
     <string name="ai_playlist_prompt">What do you want to hear?</string>

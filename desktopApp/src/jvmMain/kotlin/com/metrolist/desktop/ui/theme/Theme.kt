@@ -33,6 +33,12 @@ private fun appFontFamily(
     languageTag: String,
 ): FontFamily {
     val option = Settings.shared.appFont
+    if (option == FontOption.SOUNDSPHERE) {
+        // It comes with the app, so it is there from the first frame.
+        return remember(systemFamily, languageTag) {
+            DesktopFontManager.loadFontFamily(option)?.takeIf { DesktopFontManager.supportsLanguage(option, languageTag) } ?: systemFamily
+        }
+    }
     val revision = DesktopFontManager.revision
     val family by produceState(systemFamily, option, revision, systemFamily to languageTag) {
         value = systemFamily

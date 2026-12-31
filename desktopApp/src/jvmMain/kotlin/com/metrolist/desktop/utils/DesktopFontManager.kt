@@ -16,14 +16,6 @@ import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.runCatchingCancellable
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.Request
-import org.jetbrains.skia.FontMgr
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -34,6 +26,15 @@ import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Request
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.FontMgr
 
 object DesktopFontManager {
     private const val MAX_FONT_BYTES = 20L * 1024L * 1024L
@@ -105,6 +106,19 @@ object DesktopFontManager {
             .followRedirects(false)
             .build()
 
+    private val soundsphereFontBytes: ByteArray by lazy {
+        checkNotNull(javaClass.getResourceAsStream("/fonts/hanken_grotesk.ttf")).use(InputStream::readBytes)
+    }
+
+    /** One variable font file, which holds every weight. */
+    private val soundsphereFont: FontFamily by lazy {
+        FontFamily(
+            listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+                Font("hanken-grotesk-${weight.weight}", soundsphereFontBytes, weight)
+            },
+        )
+    }
+
     val downloadableOptions: List<FontOption> = specs.map(FontSpec::option)
 
     var revision by mutableIntStateOf(0)
@@ -121,6 +135,7 @@ object DesktopFontManager {
     }
 
     fun loadFontFamily(option: FontOption): FontFamily? {
+        if (option == FontOption.SOUNDSPHERE) return soundsphereFont
         if (!isDownloaded(option)) return null
         val directory = fontDirectory(option)
         return runCatching {
@@ -148,7 +163,12 @@ object DesktopFontManager {
                 .codePoints()
                 .filter(Character::isLetter)
                 .toArray()
-        val typeface = FontMgr.default.makeFromFile(File(fontDirectory(option), REGULAR_FILE).absolutePath) ?: return false
+        val typeface =
+            if (option == FontOption.SOUNDSPHERE) {
+                FontMgr.default.makeFromData(Data.makeFromBytes(soundsphereFontBytes))
+            } else {
+                FontMgr.default.makeFromFile(File(fontDirectory(option), REGULAR_FILE).absolutePath)
+            } ?: return false
         return typeface.use { face -> codePoints.all { face.getUTF32Glyph(it).toInt() != 0 } }
     }
 

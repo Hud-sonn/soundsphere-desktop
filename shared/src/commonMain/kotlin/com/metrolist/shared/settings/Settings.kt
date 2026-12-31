@@ -425,7 +425,7 @@ class Settings(
     var themePaletteStyle by preference(ThemePaletteStyle.DYNAMIC)
     var matugenTheme by preference(MatugenThemeKey, false)
 
-    var appFont by preference(FontOption.SYSTEM)
+    var appFont by preference(FontOption.SOUNDSPHERE)
     var androidCustomFontFile by preference(AndroidCustomFontFileKey, "")
     var androidCustomFontName by preference(AndroidCustomFontNameKey, "")
     var androidActiveFontId by preference(AndroidActiveFontIdKey, "")

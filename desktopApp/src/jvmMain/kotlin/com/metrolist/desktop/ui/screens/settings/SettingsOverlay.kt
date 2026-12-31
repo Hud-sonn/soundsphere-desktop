@@ -85,6 +85,8 @@ import com.metrolist.shared.generated.resources.settings_playback_speed_locked_l
 import com.metrolist.shared.generated.resources.settings_storage_summary
 import com.metrolist.shared.generated.resources.settings_system_font_summary
 import com.metrolist.shared.generated.resources.settings_view_application_logs
+import com.metrolist.shared.generated.resources.soundsphere_font
+import com.metrolist.shared.generated.resources.soundsphere_font_description
 import com.metrolist.shared.model.ArtistSource
 import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
@@ -110,14 +112,14 @@ import com.metrolist.shared.ui.settings.settingsPageSubtitle
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.openUrl
+import java.awt.Desktop
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
-import java.awt.Desktop
-import java.util.Locale
 
 @Composable
 fun SettingsOverlay(colorScheme: ColorScheme) {
@@ -204,6 +206,17 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
         )
     val fontPrimaryActions =
         listOf(
+            SettingsHostAction(
+                id = FontOption.SOUNDSPHERE.name,
+                title = stringResource(Res.string.soundsphere_font),
+                description =
+                    settingsPageSubtitle(
+                        stringResource(Res.string.soundsphere_font_description),
+                        if (Settings.shared.appFont == FontOption.SOUNDSPHERE) stringResource(Res.string.app_font_active) else null,
+                    ),
+                enabled = downloadingFont == null,
+                onClick = { Settings.shared.appFont = FontOption.SOUNDSPHERE },
+            ),
             SettingsHostAction(
                 id = FontOption.SYSTEM.name,
                 title = stringResource(Res.string.app_font_system),

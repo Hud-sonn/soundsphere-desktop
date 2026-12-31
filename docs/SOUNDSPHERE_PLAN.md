@@ -1,7 +1,7 @@
 # Soundsphere for desktop: plan
 
 Date: 2026-12-31
-Status: Stages 1, 3, 4 and 5 done. Left before the beta (stage 6): our colors, font and version number from stage 2.
+Status: Stages 1, 3, 4 and 5 done. Left before the beta (stage 6): our own version number.
 Why: the owner chose to build the PC app from Metrolist 14.2.1 and move Android over later.
 
 Changelog:
@@ -12,6 +12,7 @@ Changelog:
 - 2026-12-31: stage 4 built: likes, playlists, followed artists and history sync with the Soundsphere account. The code is in a private GitHub project.
 - 2026-12-31: stage 5, first half: Listen Together on our server with skip votes, Blend, and our invite links.
 - 2026-12-31: stage 5 finished: playlists made with AI, and new releases of followed artists on Home.
+- 2026-12-31: the phone's Earthy colors and Hanken Grotesk font are now the default look.
 
 ## The idea
 
@@ -33,7 +34,7 @@ Each stage ends with something that can be tried.
 | 6. First beta | Windows and Linux installers built on GitHub, beta note, update check | People can download it |
 | 7. Android moves here | Bring the phone app over with its data | An update keeps downloads, playlists, history and sign-in |
 
-**Left in stage 2:** our colors and font, and our own version number.
+**Left in stage 2:** our own version number. Our colors are in `shared/.../com/soundsphere/shared/ui/EarthyColors.kt` and the font is in `desktopApp/src/jvmMain/resources/fonts`. On Windows, the system's accent color is used instead while Material You is on.
 
 **Accounts:** the app already signs in to YouTube accounts and switches between channels. The Soundsphere account in stage 3 is a second, separate sign-in beside it, as on the phone.
 

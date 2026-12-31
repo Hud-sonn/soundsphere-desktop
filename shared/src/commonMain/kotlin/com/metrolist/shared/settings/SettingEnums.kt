@@ -133,6 +133,7 @@ enum class LibraryContentSort {
 }
 
 enum class FontOption {
+    SOUNDSPHERE,
     SYSTEM,
     INTER,
     GOOGLE_SANS,

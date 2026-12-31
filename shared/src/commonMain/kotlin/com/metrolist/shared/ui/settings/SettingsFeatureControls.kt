@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.api.artwork.isEnabled
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.theme_color_earthy
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
@@ -92,11 +93,12 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.lyricsProviderName
+import com.metrolist.shared.ui.theme.DefaultThemeColor
 import com.metrolist.shared.ui.theme.parseThemeSeedColor
 import com.metrolist.shared.ui.theme.themeColorScheme
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
-import kotlin.math.roundToInt
 
 @Composable
 fun settingsPageSubtitle(
@@ -475,6 +477,7 @@ internal fun ThemeSeedColorSetting(
     val presets =
         remember {
             listOf(
+                DefaultThemeColor to Res.string.theme_color_earthy,
                 Color(0xFF6750A4) to Res.string.theme_color_purple,
                 Color(0xFF006A6A) to Res.string.theme_color_teal,
                 Color(0xFF386A20) to Res.string.theme_color_green,
