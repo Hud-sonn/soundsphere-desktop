@@ -64,6 +64,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.utils.redactDiagnosticText
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
+import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.soundsphere.shared.listenInviteUrl
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
@@ -102,15 +103,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
 private fun defaultListenTogetherReconnectDelayMillis(attempt: Int): Long {
@@ -175,7 +179,14 @@ class ListenTogetherManager(
         const val STEADY_PING_INTERVAL_MS = 15_000L
         const val PONG_TIMEOUT_MS = 45_000L
         const val INITIAL_CLOCK_SAMPLE_COUNT = 5
-        const val CAPABILITY_TIMEOUT_MS = 5_000L
+        const val HANDSHAKE_TIMEOUT_MS = 30_000L
+        const val CAPABILITY_TIMEOUT_MS = 15_000L
+        const val RECONNECT_REPLY_TIMEOUT_MS = 30_000L
+        const val NETWORK_SETTLE_MS = 500L
+        const val NETWORK_PROBE_TIMEOUT_MS = 10_000L
+
+        // Older servers reject a live session until their 60 s read timeout ends its previous connection.
+        const val LEGACY_SESSION_GRACE_MS = 60_000L
         const val CLOSE_REASON_TIMEOUT_MS = 1_000L
         const val SEND_TIMEOUT_MS = 5_000L
         const val ROOM_REQUEST_TIMEOUT_MS = 5 * 60_000L
@@ -362,7 +373,7 @@ class ListenTogetherManager(
     private var sessionStartedAt = 0L
 
     private var reconnectAttempts = 0
-    private var sessionReconnectRejected = false
+    private var firstSessionRejectionAt: Long? = null
     private var sessionClearedWhileLocked = false
     private var pingSequence = 0L
     private var lastPongSequence = 0L
@@ -439,6 +450,7 @@ class ListenTogetherManager(
         }
         startHostObserver()
         startGuestRecoveryObserver()
+        startNetworkObserver()
         scope.launch {
             delay(500.milliseconds)
             if (hasPersistedSession) connect()
@@ -504,8 +516,11 @@ class ListenTogetherManager(
                 var transport: DefaultClientWebSocketSession? = null
                 try {
                     if (!Settings.shared.listenTogetherEnabled) return@launch
-                    val session = httpClientProvider().webSocketSession { url(_serverUrl.value) }
-                    transport = session
+                    val session =
+                        withTimeoutOrNull(HANDSHAKE_TIMEOUT_MS.milliseconds) {
+                            // Assign inside the timeout, so a session that opens as it expires still gets closed.
+                            httpClientProvider().webSocketSession { url(_serverUrl.value) }.also { transport = it }
+                        } ?: throw IOException("WebSocket handshake timed out")
                     if (!Settings.shared.listenTogetherEnabled || closed || generation != connectionGeneration) {
                         session.close()
                         return@launch
@@ -522,9 +537,11 @@ class ListenTogetherManager(
                             ),
                         )
                     session.send(Frame.Binary(true, capabilities))
+                    val reply =
+                        withTimeoutOrNull(CAPABILITY_TIMEOUT_MS.milliseconds) { session.incoming.receive() }
+                            ?: throw IOException("Server did not answer the capability request")
                     val serverCapabilities =
-                        withTimeoutOrNull(CAPABILITY_TIMEOUT_MS.milliseconds) {
-                            val frame = session.incoming.receive() as? Frame.Binary ?: return@withTimeoutOrNull null
+                        (reply as? Frame.Binary)?.let { frame ->
                             withContext(codecDispatcher) { runCatching { codec.decodeServerCapabilities(frame.data) }.getOrNull() }
                         }
                     if (!Settings.shared.listenTogetherEnabled || closed || generation != connectionGeneration) return@launch
@@ -544,7 +561,7 @@ class ListenTogetherManager(
                     reconnectJob = null
                     if (sessionToken == null) {
                         reconnectAttempts = 0
-                        sessionReconnectRejected = false
+                        firstSessionRejectionAt = null
                     }
                     _connectionState.value = ListenTogetherConnectionState.CONNECTED
                     serverClock.reset()
@@ -558,13 +575,17 @@ class ListenTogetherManager(
                     sendPendingAction()
                     for (frame in session.incoming) {
                         if (generation != connectionGeneration || socket !== session) break
-                        if (frame is Frame.Binary) handleBinary(frame.data, generation)
+                        if (frame is Frame.Binary) handleFrame(session, frame.data, generation)
                     }
                     if (generation == connectionGeneration && socket === session) {
                         val reason = withTimeoutOrNull(CLOSE_REASON_TIMEOUT_MS.milliseconds) { session.closeReason.await() }
                         log(ListenTogetherLogLevel.WARNING, "Transport closed: ${reason ?: "no close frame"}")
                     }
                 } catch (cancelled: CancellationException) {
+                    // A canceled session ends here while this job is still active.
+                    if (generation == connectionGeneration && currentCoroutineContext().isActive) {
+                        log(ListenTogetherLogLevel.WARNING, "Transport canceled: ${transportFailureSummary(cancelled)}")
+                    }
                     throw cancelled
                 } catch (error: Exception) {
                     if (transport != null) {
@@ -584,6 +605,75 @@ class ListenTogetherManager(
                     }
                 }
             }
+    }
+
+    /** Keeps the connection when applying a message fails, because reconnecting would receive the same state again. */
+    private suspend fun handleFrame(
+        session: DefaultClientWebSocketSession,
+        data: ByteArray,
+        generation: Long,
+    ) {
+        try {
+            handleBinary(data, generation)
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            if (!session.isActive) throw error
+            PlaybackEventLog.error(PlaybackEventKind.SYNC, "ListenTogether", "Applying a server message failed", error)
+            log(ListenTogetherLogLevel.ERROR, "Applying a server message failed: ${transportFailureSummary(error)}")
+        }
+    }
+
+    /** Ends the current connection, which starts the retry path. Cancels the job too, since a message handler can hang. */
+    private fun dropTransport(
+        session: DefaultClientWebSocketSession,
+        reason: String,
+    ) {
+        val connection =
+            synchronized(participationLock) {
+                if (socket !== session) return
+                socket = null
+                connectJob
+            }
+        log(ListenTogetherLogLevel.WARNING, "Dropping the connection: $reason")
+        session.cancel()
+        connection?.cancel()
+    }
+
+    private fun startNetworkObserver() {
+        scope.launch {
+            PlaybackNetworkStateStore.state.drop(1).collectLatest { network ->
+                if (!network.connected) return@collectLatest
+                delay(NETWORK_SETTLE_MS.milliseconds)
+                val session = socket
+                if (session != null) {
+                    probeTransport(session)
+                } else {
+                    reconnectNow()
+                }
+            }
+        }
+    }
+
+    /** A socket opened on the previous network can stay silent until the pong timeout, so check it right away. */
+    private suspend fun probeTransport(session: DefaultClientWebSocketSession) {
+        val ping = pingPayload()
+        if (!send(MessageTypes.PING, ping)) return
+        delay(NETWORK_PROBE_TIMEOUT_MS.milliseconds)
+        if (synchronized(participationLock) { ping.sequence in outstandingPings }) {
+            dropTransport(session, "no pong after a network change")
+        }
+    }
+
+    private fun reconnectNow() {
+        synchronized(participationLock) {
+            if (closed || connectJob?.isActive == true) return
+            val waiting = reconnectJob?.isActive == true
+            if (!waiting && _connectionState.value != ListenTogetherConnectionState.ERROR) return
+            reconnectJob?.cancel()
+            reconnectJob = null
+            reconnectAttempts = 0
+        }
+        connect()
     }
 
     fun createRoom(overrideUsername: String? = null): Boolean {
@@ -626,9 +716,9 @@ class ListenTogetherManager(
         return true
     }
 
-    fun cancelJoinRequest() {
+    fun cancelRoomRequest() {
         synchronized(participationLock) {
-            if (!_joinRequestPending.value || _isInRoom.value) return
+            if (!hasPendingRoomRequest || _isInRoom.value) return
             clearRoomRequest()
             disconnectIfIdle()
         }
@@ -647,7 +737,9 @@ class ListenTogetherManager(
             pingJob?.cancel()
             pingJob = null
             reconnectAttempts = 0
-            _connectionState.value = ListenTogetherConnectionState.DISCONNECTED
+            // A saved room that could not be restored stays failed. Any other state would block new rooms.
+            _connectionState.value =
+                if (hasPersistedSession) ListenTogetherConnectionState.ERROR else ListenTogetherConnectionState.DISCONNECTED
             session?.cancel()
             connection?.cancel()
         }
@@ -1253,6 +1345,7 @@ class ListenTogetherManager(
     }
 
     private fun startPing(session: DefaultClientWebSocketSession) {
+        val connectedAt = monotonicClockMs()
         pingJob?.cancel()
         pingJob =
             scope.launch {
@@ -1262,8 +1355,13 @@ class ListenTogetherManager(
                             outstandingPings.values.firstOrNull()?.let { monotonicClockMs() - it.clientTime >= PONG_TIMEOUT_MS } == true
                         }
                     if (pongTimedOut) {
-                        log(ListenTogetherLogLevel.WARNING, presentationText.text(ListenTogetherText.CONNECTION_FAILED))
-                        session.cancel()
+                        dropTransport(session, "no pong for ${PONG_TIMEOUT_MS / 1_000} s")
+                        return@launch
+                    }
+                    if (sessionToken != null && !hasPendingRoomRequest && !_roomAuthenticated.value &&
+                        monotonicClockMs() - connectedAt >= RECONNECT_REPLY_TIMEOUT_MS
+                    ) {
+                        dropTransport(session, "no answer to the reconnect request")
                         return@launch
                     }
                     send(MessageTypes.PING, pingPayload())
@@ -1398,7 +1496,6 @@ class ListenTogetherManager(
                 return
             }
             if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-                if (sessionReconnectRejected) cleanupRoom(clearSession = true)
                 _connectionState.value = ListenTogetherConnectionState.ERROR
                 emitFailure(ListenTogetherText.CONNECTION_FAILED)
                 return
@@ -1410,6 +1507,7 @@ class ListenTogetherManager(
             val delayMs = (announcedDelay ?: reconnectDelayMillis(attempt)).coerceAtLeast(0L)
             _connectionState.value = ListenTogetherConnectionState.RECONNECTING
             _events.tryEmit(ListenTogetherEvent.Reconnecting(attempt, MAX_RECONNECT_ATTEMPTS))
+            log(ListenTogetherLogLevel.INFO, "Reconnecting in $delayMs ms (attempt $attempt of $MAX_RECONNECT_ATTEMPTS)")
             reconnectJob?.cancel()
             reconnectJob =
                 scope.launch {
@@ -1609,14 +1707,16 @@ class ListenTogetherManager(
                     }
                     return
                 }
-                if (sessionToken != null && error.code == "session_not_found") {
-                    sessionReconnectRejected = true
-                    val session = socket
-                    socket = null
-                    pingJob?.cancel()
-                    pingJob = null
-                    session?.cancel()
-                    connectJob?.cancel()
+                val reconnecting = sessionToken != null && !_roomAuthenticated.value && !hasPendingRoomRequest
+                // Servers with track_revision hand a live seat to the newest connection, so their rejection is final.
+                // Older ones also reject while they still hold the previous connection.
+                val mayStillBeLive =
+                    reconnecting && error.code == "session_not_found" && ProtocolFeatures.TRACK_REVISION !in serverFeatures
+                val now = monotonicClockMs()
+                if (mayStillBeLive &&
+                    now - (firstSessionRejectionAt ?: now.also { firstSessionRejectionAt = it }) < LEGACY_SESSION_GRACE_MS
+                ) {
+                    socket?.let { dropTransport(it, "the server rejected the room session") }
                 } else {
                     val failedRoomRequest = hasPendingRoomRequest
                     val userNotFound = error.code == "user_not_found" || error.message == "User not found in room"
@@ -1630,19 +1730,24 @@ class ListenTogetherManager(
                         error.code == "session_expired" ||
                         error.code == "room_not_found" ||
                         error.code == "not_in_room" ||
+                        (reconnecting && error.code == "host_not_allowed") ||
                         error.message == "You are not in a room"
                     ) {
                         cleanupRoom(clearSession = true)
                     } else {
                         clearRoomRequest()
                     }
-                    val key = if (error.code == "queue_too_large") ListenTogetherText.QUEUE_TOO_LARGE else ListenTogetherText.SERVER_ERROR
+                    val key =
+                        when (error.code) {
+                            "queue_too_large" -> ListenTogetherText.QUEUE_TOO_LARGE
+                            "session_not_found", "session_expired" -> ListenTogetherText.SESSION_ENDED
+                            else -> ListenTogetherText.SERVER_ERROR
+                        }
                     emitFailure(key, error.message)
                     if (failedRoomRequest || !hasPersistedSession) {
                         disconnectIfIdle()
                     } else if (!_roomAuthenticated.value) {
-                        socket?.cancel()
-                        connectJob?.cancel()
+                        socket?.let { dropTransport(it, error.code) }
                     }
                 }
             }
@@ -1673,6 +1778,7 @@ class ListenTogetherManager(
     private fun handleRoomCreated(payload: RoomCreatedPayload) {
         if (!claimRoomRequest()) return
         sessionToken = payload.sessionToken
+        firstSessionRejectionAt = null
         _persistedRoomSession.value = !sessionToken.isNullOrBlank()
         restoredRoomCode = payload.roomCode
         sessionStartedAt = wallClockMs()
@@ -1717,6 +1823,7 @@ class ListenTogetherManager(
         if (!claimRoomRequest()) return
         cancelRemotePlayback()
         sessionToken = payload.sessionToken
+        firstSessionRejectionAt = null
         _persistedRoomSession.value = !sessionToken.isNullOrBlank()
         restoredRoomCode = payload.roomCode
         sessionStartedAt = wallClockMs()
@@ -2006,7 +2113,7 @@ class ListenTogetherManager(
             persistSession()
             markRoomActive()
             reconnectAttempts = 0
-            sessionReconnectRejected = false
+            firstSessionRejectionAt = null
         }
         emitNotice(ListenTogetherText.RECONNECTED)
         if (hostPlaybackReady) {
@@ -2624,7 +2731,7 @@ class ListenTogetherManager(
         _failedRoomTrack.value = null
         _pendingQueueImport.value = null
         reconnectAttempts = 0
-        sessionReconnectRejected = false
+        firstSessionRejectionAt = null
         resetHostObservation()
         revisionFilter.reset()
         serverClock.reset()
@@ -2766,9 +2873,7 @@ class ListenTogetherManager(
                 if (generation != connectionGeneration || socket !== session) return false
                 OutgoingMessage(session, bytes).also {
                     if (outgoing.trySend(it).isFailure) {
-                        log(ListenTogetherLogLevel.ERROR, "Outgoing queue full")
-                        socket = null
-                        session.cancel()
+                        dropTransport(session, "the outgoing queue is full")
                         return false
                     }
                 }
@@ -2777,10 +2882,7 @@ class ListenTogetherManager(
             withTimeoutOrNull(SEND_TIMEOUT_MS.milliseconds) {
                 message.delivered.await()
             } == true
-        if (!delivered && socket === session) {
-            socket = null
-            session.cancel()
-        }
+        if (!delivered) dropTransport(session, "a message could not be sent")
         return delivered
     }
 
