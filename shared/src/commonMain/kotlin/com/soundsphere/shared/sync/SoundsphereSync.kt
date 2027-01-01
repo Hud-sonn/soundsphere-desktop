@@ -167,6 +167,9 @@ class SoundsphereSync(
                 ?.firstOrNull { it.isBlend && it.localId == localId }
         }.distinctUntilChanged()
 
+    /** The id here of a playlist the server calls [serverId], once it has arrived. */
+    fun localPlaylistId(serverId: String): String? = SoundsphereAccount.profile?.id?.let { stateOf(it).playlists[serverId]?.localId }
+
     /** Runs [action] between syncs, then syncs its result. Throws [NotSignedInException] without an account. */
     suspend fun <T> changeBlends(action: suspend Blends.() -> T): T {
         val result = blends { lock.withLock { action() } }

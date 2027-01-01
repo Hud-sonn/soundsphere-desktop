@@ -1,7 +1,7 @@
 # Soundsphere for desktop: plan
 
 Date: 2027-01-01
-Status: Stages 1, 3, 4 and 5 done. Stage 6 (beta installers) started, version 1.0.0.
+Status: Stages 1, 3, 4 and 5 done. Stage 6 (beta installers) started, version 1.0.1.
 Why: the owner chose to build the PC app from Metrolist 14.2.1 and move Android over later.
 
 Changelog:
@@ -16,6 +16,7 @@ Changelog:
 - 2026-12-31: version 1.0.0. Added `.github/workflows/soundsphere-beta.yml`, which builds the Windows installer and the Linux AppImage. It is started by hand.
 - 2027-01-01: the phone's mascot stands on the player bar and dances to the beat.
 - 2027-01-01: made ready to be public, with the owner's approval. Removed Metrolist's donation file and the seven workflows that start by themselves (they need its paid runners and secrets, or react to strangers). Issue forms and security reports now point to us.
+- 2027-01-01: version 1.0.1. Animated welcome at every start and beside an optional sign-in on the first one; Blend notifications. Took eight fixes from Metrolist's main branch early, because beta users need them. Metrolist's fix for lost sign-ins on Windows (`db179b83b`) waits for its next release: it changes how passwords are stored and needs a Windows PC to test.
 
 ## The idea
 
@@ -60,6 +61,10 @@ Each stage ends with something that can be tried.
 - Deleting someone else's Blend leaves it. Deleting your own removes it for everyone, as on the phone.
 - Only the owner can invite, because the server gives the link to the owner only.
 - `https` links open the website, which opens the app through `soundsphere://`. The installed launcher must list `x-scheme-handler/soundsphere`. Links can also be pasted in the search box.
+
+**How the welcome works:** the code is in `desktopApp/.../com/soundsphere/desktop/welcome`. `StartSplash` covers the window until Home has loaded, for 1.5 to 4 seconds; a click takes it away. It doesn't show when the window opens from the tray. `FirstStart` puts the same animation beside the sign-in and Metrolist's setup steps.
+
+**How notifications work:** the code is in `desktopApp/.../com/soundsphere/desktop/notifications`. They load at start and every 15 minutes, and opening the list marks them as read on the server, so the phone's dot goes too.
 
 ## Removed, to match the Android app
 

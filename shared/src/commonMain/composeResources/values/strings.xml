@@ -6307,6 +6307,13 @@
     <string name="blend_sign_in_to_join">Sign in to Soundsphere to join.</string>
     <string name="blend_save_copy">Save to my library</string>
     <string name="blend_link_gone">This invite doesn't work anymore.</string>
+    <string name="blend_notifications">Notifications</string>
+    <string name="blend_notifications_hint">News from your Blends</string>
+    <string name="blend_notifications_empty">Nothing here yet. You'll see it here when someone joins your Blend or adds a song to it.</string>
+    <string name="blend_notifications_unread">Unread</string>
+    <string name="splash_tagline">Your music, in sync everywhere.</string>
+    <string name="welcome_skip">Skip for now</string>
+    <string name="welcome_sign_in_later">You don't need an account to listen. Sign in any time from the account menu to sync with your phone.</string>
     <string name="soundsphere_font" translatable="false">Hanken Grotesk</string>
     <string name="soundsphere_font_description">The Soundsphere font</string>
     <string name="ai_playlist_title">Create with AI</string>

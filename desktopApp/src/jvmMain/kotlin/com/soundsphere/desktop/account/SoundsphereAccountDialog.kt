@@ -199,7 +199,7 @@ private fun SyncStatusRow() {
     }
 }
 
-private fun formatSyncTime(epochMs: Long): String {
+internal fun formatSyncTime(epochMs: Long): String {
     val time = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
     val today = time.toLocalDate() == LocalDate.now()
     val format =
@@ -211,8 +211,9 @@ private fun formatSyncTime(epochMs: Long): String {
     return time.format(format)
 }
 
+/** Sign-in, sign-up and password reset. Without [onDismiss] there is no close button. */
 @Composable
-private fun SignedOutContent(onDismiss: () -> Unit) {
+internal fun SignedOutContent(onDismiss: (() -> Unit)?) {
     var step by remember { mutableStateOf(AccountStep.SIGN_IN) }
     var email by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
@@ -449,15 +450,17 @@ private suspend fun describe(
 private fun Heading(
     title: String,
     subtitle: String,
-    onDismiss: () -> Unit,
+    onDismiss: (() -> Unit)?,
 ) {
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = onDismiss) {
-            Icon(MetrolistIcons.Outlined.Close, contentDescription = stringResource(Res.string.close))
+        if (onDismiss != null) {
+            IconButton(onClick = onDismiss) {
+                Icon(MetrolistIcons.Outlined.Close, contentDescription = stringResource(Res.string.close))
+            }
         }
     }
 }

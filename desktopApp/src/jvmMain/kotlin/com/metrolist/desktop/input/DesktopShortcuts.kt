@@ -44,6 +44,7 @@ import com.metrolist.shared.ui.utils.desktopScrollEvent
 import com.metrolist.shared.utils.OsUtil
 import com.soundsphere.desktop.ai.AiPlaylists
 import com.soundsphere.desktop.blend.BlendState
+import com.soundsphere.desktop.notifications.Notifications
 import dev.nucleusframework.window.ExperimentalNucleusApi
 import dev.nucleusframework.window.tao.isRepeat
 import java.awt.AWTEvent
@@ -869,6 +870,7 @@ private fun isComposeModalActive(): Boolean =
         UiState.showTokenLogin ||
         UiState.showSoundsphereAccount ||
         BlendState.dialog != null ||
+        Notifications.showDialog ||
         AiPlaylists.showDialog ||
         UiState.showFloatingSearch ||
         (UiState.showDeviceConnectPanel && UiState.isDeviceConnectPanelModal) ||

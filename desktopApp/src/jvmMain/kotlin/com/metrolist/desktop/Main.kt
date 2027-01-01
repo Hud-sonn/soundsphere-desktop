@@ -128,7 +128,6 @@ import com.metrolist.desktop.ui.components.VideoFullscreenOverlay
 import com.metrolist.desktop.ui.layouts.ExpressLayout
 import com.metrolist.desktop.ui.layouts.FocusedLayout
 import com.metrolist.desktop.ui.layouts.LayoutUtils
-import com.metrolist.desktop.ui.screens.DesktopOnboarding
 import com.metrolist.desktop.ui.screens.LastFmArtistBrowser
 import com.metrolist.desktop.ui.screens.LastFmArtistBrowserHost
 import com.metrolist.desktop.ui.screens.LoginDialog
@@ -270,6 +269,10 @@ import com.soundsphere.desktop.account.soundsphereServerUrls
 import com.soundsphere.desktop.account.useAccountNameInRooms
 import com.soundsphere.desktop.ai.AiPlaylistDialog
 import com.soundsphere.desktop.blend.BlendDialogs
+import com.soundsphere.desktop.notifications.Notifications
+import com.soundsphere.desktop.notifications.NotificationsDialog
+import com.soundsphere.desktop.welcome.FirstStart
+import com.soundsphere.desktop.welcome.StartSplash
 import com.soundsphere.shared.account.SoundsphereAccount
 import com.soundsphere.shared.account.SoundsphereApi
 import dev.nucleusframework.core.runtime.NucleusApp
@@ -342,6 +345,7 @@ fun DesktopWindowScope.App(
         LocalSmoothWheelStep provides desktopSmoothWheelStep(),
     ) {
         AppContent(navigator, onMaximized, toggleWindowFullscreen, checkDarkMode, isLinux)
+        StartSplash()
     }
 }
 
@@ -372,7 +376,7 @@ private fun DesktopWindowScope.AppContent(
         SideEffect { checkDarkMode(isDarkCaption) }
         var onboardingComplete by remember { mutableStateOf(Settings.shared.desktopOnboardingComplete) }
         if (!onboardingComplete) {
-            DesktopOnboarding { openLogin ->
+            FirstStart { openLogin ->
                 Settings.shared.desktopOnboardingComplete = true
                 if (openLogin) {
                     UiState.showSignIn = true
@@ -471,6 +475,7 @@ private fun DesktopWindowScope.AppContent(
                 )
             }
             BlendDialogs()
+            NotificationsDialog()
             AiPlaylistDialog()
             PopupVisibility(visible = UiState.showSoundsphereAccount) {
                 SoundsphereAccountDialog(onDismiss = { UiState.showSoundsphereAccount = false })
@@ -1311,6 +1316,7 @@ private fun runDesktopApp(args: Array<String>) {
         SoundsphereAccount.configure(SoundsphereApi(soundsphereServerUrls()))
         applicationScope.launch { SoundsphereAccount.keepSessionFresh() }
         desktopSync.start()
+        applicationScope.launch { Notifications.keepFresh() }
         useAccountNameInRooms()
         PlayerState.onDependenciesReady()
         if (!settings.credentialsPending || (!isLinux && !OsUtil.isMac)) {

@@ -2,6 +2,10 @@ package com.soundsphere.shared.account
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlin.time.Instant
 
 @Serializable
 data class ServerSong(
@@ -99,6 +103,26 @@ internal data class ServerPlaylistSongs(
 @Serializable
 internal data class ServerAddedSongs(
     @SerialName("over_limit") val overLimit: Int = 0,
+)
+
+@Serializable
+data class ServerNotification(
+    val id: String,
+    val title: String = "",
+    val body: String = "",
+    val read: Boolean = false,
+    @SerialName("created_at") val createdAt: String? = null,
+    private val data: JsonObject? = null,
+) {
+    /** The server's id of the Blend it is about. */
+    val playlistId: String? get() = (data?.get("playlist_id") as? JsonPrimitive)?.contentOrNull
+
+    val sentAt: Long? get() = createdAt?.let { Instant.parseOrNull(it) }?.toEpochMilliseconds()
+}
+
+@Serializable
+internal data class ServerNotifications(
+    val notifications: List<ServerNotification> = emptyList(),
 )
 
 @Serializable

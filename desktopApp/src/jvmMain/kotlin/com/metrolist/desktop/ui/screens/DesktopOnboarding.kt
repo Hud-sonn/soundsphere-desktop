@@ -100,7 +100,6 @@ fun DesktopOnboarding(onComplete: (openLogin: Boolean) -> Unit) {
     val pages =
         remember {
             buildList {
-                add(OnboardingPage.WELCOME)
                 add(OnboardingPage.LANGUAGE_LYRICS)
                 add(OnboardingPage.PLAYBACK)
                 add(OnboardingPage.FINISH)

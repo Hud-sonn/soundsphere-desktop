@@ -200,6 +200,8 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.OsUtil
+import com.soundsphere.desktop.notifications.Notifications
+import com.soundsphere.desktop.notifications.UnreadDot
 import org.jetbrains.compose.resources.stringResource
 
 val LocalCaptionBarInsets = staticCompositionLocalOf { WindowInsets(0) }
@@ -899,6 +901,7 @@ private fun AccountMenuButton() {
                 )
             }
         }
+        if (Notifications.hasUnread) UnreadDot(Modifier.align(Alignment.TopEnd).padding(4.dp))
         if (showAccountMenu) {
             AccountMenu(onDismiss = { showAccountMenu = false })
         }

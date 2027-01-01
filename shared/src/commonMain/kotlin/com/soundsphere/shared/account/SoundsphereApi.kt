@@ -229,6 +229,17 @@ class SoundsphereApi(
         send(HttpMethod.Post, "/share/playlists/${shareToken.encodeURLPathPart()}/join", token)
     }
 
+    /** News about the user's Blends, newest first. */
+    suspend fun notifications(token: String): List<ServerNotification> =
+        json.decodeFromString<ServerNotifications>(get("/user/notifications", token)).notifications
+
+    suspend fun markNotificationRead(
+        token: String,
+        id: String,
+    ) {
+        send(HttpMethod.Put, "/user/notifications/${id.encodeURLPathPart()}/read", token)
+    }
+
     suspend fun history(token: String): List<ServerPlay> = json.decodeFromString<ServerHistory>(get("/user/history", token)).history
 
     suspend fun addPlay(

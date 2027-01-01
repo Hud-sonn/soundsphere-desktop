@@ -49,6 +49,8 @@ import com.metrolist.shared.generated.resources.account_retry_cleanup
 import com.metrolist.shared.generated.resources.account_unlock_keyring
 import com.metrolist.shared.generated.resources.account_update_available
 import com.metrolist.shared.generated.resources.account_webview_remove_failed
+import com.metrolist.shared.generated.resources.blend_notifications
+import com.metrolist.shared.generated.resources.blend_notifications_hint
 import com.metrolist.shared.generated.resources.soundsphere_account
 import com.metrolist.shared.generated.resources.soundsphere_account_menu_hint
 import com.metrolist.shared.settings.Settings
@@ -58,6 +60,8 @@ import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.SettingsNavigationRow
 import com.metrolist.shared.utils.OsUtil
+import com.soundsphere.desktop.notifications.Notifications
+import com.soundsphere.desktop.notifications.UnreadDot
 import com.soundsphere.shared.account.SoundsphereAccount
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -131,9 +135,22 @@ fun AccountMenu(onDismiss: () -> Unit) {
                 iconSize = 28.dp,
                 iconTint = colorScheme.primary,
                 first = true,
-                last = true,
+                last = profile == null,
                 onClick = { dismiss { UiState.showSoundsphereAccount = true } },
             )
+            if (profile != null) {
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.blend_notifications),
+                    subtitle = stringResource(Res.string.blend_notifications_hint),
+                    icon = MetrolistIcons.Outlined.Group,
+                    iconSize = 28.dp,
+                    iconTint = colorScheme.primary,
+                    first = false,
+                    last = true,
+                    trailingContent = { if (Notifications.hasUnread) UnreadDot() },
+                    onClick = { dismiss(Notifications::open) },
+                )
+            }
         },
         afterMenuContent = { dismiss ->
             val credentialsPending = Settings.shared.credentialsPending
