@@ -278,6 +278,7 @@ enum class PlaylistSortType {
 }
 
 val LibraryGridColumnsKey = "library_grid_columns"
+val ShowMascotKey = "showMascot"
 val WrappedCardDismissedYearKey = "wrapped_card_dismissed_year"
 val AudioOffloadFailedBuildKey = "audioOffloadFailedBuild"
 val WrappedCardV141ResetKey = "wrapped_card_v141_reset"

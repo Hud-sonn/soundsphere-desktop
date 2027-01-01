@@ -6325,4 +6325,6 @@
     <string name="release_radar">New from artists you follow</string>
     <string name="release_radar_not_found">This release isn't on YouTube Music yet.</string>
     <string name="release_radar_search_failed">Couldn't look for this release. Try again.</string>
+    <string name="show_mascot">Mascot</string>
+    <string name="show_mascot_desc">A little listener on the player bar that dances to the beat</string>
 </resources>

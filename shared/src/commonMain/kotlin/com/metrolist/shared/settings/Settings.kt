@@ -225,6 +225,7 @@ import com.metrolist.shared.constants.ShowExpressiveMiniPlayerPreviousButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerProgressKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerSubscribeButtonKey
 import com.metrolist.shared.constants.ShowLyricsOnPlayerKey
+import com.metrolist.shared.constants.ShowMascotKey
 import com.metrolist.shared.constants.ShowMiniPlayerLikeButtonKey
 import com.metrolist.shared.constants.ShowMiniPlayerPlaylistButtonKey
 import com.metrolist.shared.constants.ShowMiniPlayerSubscribeButtonKey
@@ -242,9 +243,9 @@ import com.metrolist.shared.constants.SlimNavBarKey
 import com.metrolist.shared.constants.SongShareLinkKey
 import com.metrolist.shared.constants.SonosphereEnabledKey
 import com.metrolist.shared.constants.SonosphereTokenKey
-import com.metrolist.shared.constants.SoundsphereSessionKey
 import com.metrolist.shared.constants.SonosphereUseNowPlayingKey
 import com.metrolist.shared.constants.SonosphereUsernameKey
+import com.metrolist.shared.constants.SoundsphereSessionKey
 import com.metrolist.shared.constants.SpeedDialArtworkRefreshTimesKey
 import com.metrolist.shared.constants.SpeedDialSurprisePinnedKey
 import com.metrolist.shared.constants.SponsorBlockEnabledKey
@@ -1089,6 +1090,7 @@ class Settings(
 
     /** The year whose Wrapped Home card was dismissed or finished; the card returns next December. */
     var wrappedCardDismissedYear by preference(WrappedCardDismissedYearKey, 0)
+    var showMascot by preference(ShowMascotKey, true)
     private var storedLibraryGridColumns by preference(LibraryGridColumnsKey, 3)
     var libraryGridColumns: Int
         get() = storedLibraryGridColumns.coerceIn(LibraryGridColumnsRange)

@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -122,6 +123,7 @@ import com.metrolist.shared.ui.navigation.currentAdaptiveLayout
 import com.metrolist.shared.ui.navigation.isNavigationBar
 import com.metrolist.shared.ui.navigation.navigationId
 import com.metrolist.shared.ui.navigation.screenForNavigationId
+import com.soundsphere.desktop.mascot.MascotOnPlayer
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Cursor
 import kotlin.reflect.KMutableProperty0
@@ -391,7 +393,10 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
         if (!playerInTopBar && PlayerState.currentTrack != null) {
             DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
                 PlayerControlColors {
-                    StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
+                    Box {
+                        StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
+                        MascotOnPlayer(Modifier.align(Alignment.TopEnd).offset(x = (-48).dp, y = (-60).dp))
+                    }
                 }
             }
         }

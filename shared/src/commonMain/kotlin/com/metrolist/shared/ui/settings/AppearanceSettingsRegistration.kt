@@ -188,6 +188,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 description = stringResource(Res.string.multiline_song_titles_description),
                 checked = settings.multilineSongTitles,
             ) { settings.multilineSongTitles = it }
+            if (host.platform == SettingsPlatform.DESKTOP) {
+                switch(
+                    id = "showMascot",
+                    title = stringResource(Res.string.show_mascot),
+                    description = stringResource(Res.string.show_mascot_desc),
+                    checked = settings.showMascot,
+                ) { settings.showMascot = it }
+            }
         }
         if (host.platform == SettingsPlatform.DESKTOP) {
             group("libraryGrid", stringResource(Res.string.library)) {

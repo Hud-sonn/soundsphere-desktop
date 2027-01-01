@@ -14,6 +14,8 @@ import com.metrolist.shared.playback.normalizationBoostPcm16
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
+import com.soundsphere.shared.mascot.HeardPosition
+import com.soundsphere.shared.mascot.SongBeat
 import java.util.ArrayDeque
 import java.util.concurrent.Executors
 import javax.sound.sampled.AudioFormat
@@ -214,6 +216,7 @@ class AudioRenderer internal constructor(
                     } else {
                         null
                     }
+                SongBeat.accept(heardPosition, data, channelCount, sampleRate, sourceFrame)
                 val equalized = equalize(splice(data), boostDb)
                 val (enabled, instant) = silenceSettings()
                 val input = silenceSkipper.process(equalized, enabled, instant, positionClock::skipSilence)
@@ -843,6 +846,7 @@ class AudioRenderer internal constructor(
 
     private var equalizerSamples = ShortArray(0)
     private var equalizerOutput = ByteArray(0)
+    private val heardPosition = HeardPosition(::getFastPlayedPositionMs)
 
     private fun equalize(
         data: ByteArray,

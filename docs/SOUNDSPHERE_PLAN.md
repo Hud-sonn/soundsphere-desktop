@@ -1,6 +1,6 @@
 # Soundsphere for desktop: plan
 
-Date: 2026-12-31
+Date: 2027-01-01
 Status: Stages 1, 3, 4 and 5 done. Stage 6 (beta installers) started, version 1.0.0.
 Why: the owner chose to build the PC app from Metrolist 14.2.1 and move Android over later.
 
@@ -14,6 +14,7 @@ Changelog:
 - 2026-12-31: stage 5 finished: playlists made with AI, and new releases of followed artists on Home.
 - 2026-12-31: the phone's Earthy colors and Hanken Grotesk font are now the default look.
 - 2026-12-31: version 1.0.0. Added `.github/workflows/soundsphere-beta.yml`, which builds the Windows installer and the Linux AppImage. It is started by hand.
+- 2027-01-01: the phone's mascot stands on the player bar and dances to the beat.
 
 ## The idea
 
@@ -70,15 +71,13 @@ Each stage ends with something that can be tried.
 
 The source must still be offered where the app is downloaded (GPL-3.0). While this project is private, people can't open its releases and the app's update check finds nothing.
 
-## Later: the mascot
+## The mascot (done 2027-01-01)
 
-Asked for by the owner; not started. A small humanoid character that moves and reacts to the beat of the song.
+Same drawing and beat finder as on the phone, in `com.soundsphere.shared.mascot`. `AudioRenderer` hands its sound to
+`SongBeat`, which works only while the mascot is on screen. It can be turned off in Settings, Appearance.
 
-- Drawn and animated in 2D with Rive, which runs on Android. Check first whether Rive works in the PC app; if not, draw it in Compose. Not in Rust: it adds a second build for every system without a visible gain.
-- It needs a character design first, approved by the owner, with idle, dancing, sleeping (paused) and loading poses.
-- The beat comes from the sound the player already has. The PC app also has a beat finder (`playback/automix`) that can be reused.
-- It must be possible to turn it off, and it should rest when the window is hidden, to save battery.
-- Best after stage 5, so it is built once for the PC app and comes to Android in stage 7.
+On a PC every new picture redraws the whole window, so it draws about 20 times a second while dancing and 6 while
+asleep. Measured without a graphics card: 29% of one core dancing, 8% with the mascot off.
 
 ## What moves from the Android app
 
