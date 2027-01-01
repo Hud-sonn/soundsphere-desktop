@@ -15,6 +15,7 @@ Changelog:
 - 2026-12-31: the phone's Earthy colors and Hanken Grotesk font are now the default look.
 - 2026-12-31: version 1.0.0. Added `.github/workflows/soundsphere-beta.yml`, which builds the Windows installer and the Linux AppImage. It is started by hand.
 - 2027-01-01: the phone's mascot stands on the player bar and dances to the beat.
+- 2027-01-01: made ready to be public, with the owner's approval. Removed Metrolist's donation file and the seven workflows that start by themselves (they need its paid runners and secrets, or react to strangers). Issue forms and security reports now point to us.
 
 ## The idea
 
@@ -69,7 +70,7 @@ Each stage ends with something that can be tried.
 | Donation pop-up and sponsor buttons | They paid Metrolist's developers |
 | GitHub, license, Discord and Telegram links in About | Replaced by our WhatsApp feedback group. The license text and the credits stay |
 
-The source must still be offered where the app is downloaded (GPL-3.0). While this project is private, people can't open its releases and the app's update check finds nothing.
+The source must still be offered where the app is downloaded (GPL-3.0). The app announces new beta releases, but on Windows it installs only stable ones by itself; betas are downloaded by hand.
 
 ## The mascot (done 2027-01-01)
 

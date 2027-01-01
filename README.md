@@ -1,33 +1,34 @@
-<!-- Date: 2026-12-31 | Status: Early development | Why: README for the Soundsphere PC app -->
+<!-- Date: 2027-01-01 | Status: Beta | Why: README for the Soundsphere PC app -->
 <div align="center">
 
 <img src="assets/soundsphere/banner.svg" alt="Soundsphere for desktop. Your music, now on your computer." width="100%" />
 
 <br/><br/>
 
-![Status](https://img.shields.io/badge/status-early_development-1f6fe0?style=for-the-badge&labelColor=04101f)
+![Status](https://img.shields.io/badge/status-beta-1f6fe0?style=for-the-badge&labelColor=04101f)
 ![Platforms](https://img.shields.io/badge/for-Windows_·_Linux-2fb7d8?style=for-the-badge&labelColor=04101f)
 [![License](https://img.shields.io/badge/license-GPL--3.0-2fd3c9?style=for-the-badge&labelColor=04101f)](LICENSE)
 
 ### The Soundsphere music app for your computer
 
-[**Plan**](#plan) · [**Build**](#build-from-source) · [**Android app**](https://github.com/Hud-sonn/soundsphere) · [**Credits**](#credits)
+[**Download**](https://github.com/Hud-sonn/soundsphere-desktop/releases) · [**Plan**](#plan) · [**Build**](#build-from-source) · [**Android app**](https://github.com/Hud-sonn/soundsphere) · [**Credits**](#credits)
 
 </div>
 
 > [!IMPORTANT]
-> **There is nothing to download yet.** We are still building this. To listen on your phone today, get [Soundsphere for Android](https://github.com/Hud-sonn/soundsphere/releases/latest).
+> **This is a beta, so things can still go wrong.** Get it for Windows or Linux from [Releases](https://github.com/Hud-sonn/soundsphere-desktop/releases), and report problems in our WhatsApp group: open the account menu, then About. On a phone, use [Soundsphere for Android](https://github.com/Hud-sonn/soundsphere/releases/latest).
 
 <img src="assets/soundsphere/divider.svg" alt="" width="100%" />
 
 ## Plan
 
-- [ ] **Build and play:** the app runs on a computer and plays music
-- [ ] **Soundsphere look:** our name, logo and colors
-- [ ] **Your account:** sign in with the account you use on your phone
-- [ ] **Sync:** the same playlists, likes and artists on phone and computer
-- [ ] **Together:** Blend playlists and Listen Together
-- [ ] **First beta:** installers for Windows and Linux
+- [x] **Build and play:** the app runs on a computer and plays music
+- [x] **Soundsphere look:** our name, logo and colors
+- [x] **Your account:** sign in with the account you use on your phone
+- [x] **Sync:** the same playlists, likes and artists on phone and computer
+- [x] **Together:** Blend playlists and Listen Together
+- [x] **First beta:** installers for Windows and Linux
+- [ ] **One project:** the Android app moves here too
 
 <img src="assets/soundsphere/divider.svg" alt="" width="100%" />
 

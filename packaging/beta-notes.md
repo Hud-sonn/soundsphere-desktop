@@ -13,5 +13,6 @@ The `.zip` is for Windows without installing.
 - Sign in with the Soundsphere account from your phone: playlists, likes, artists and history stay the same on both
 - Listen Together and Blend with friends
 - Playlists made with AI, and new releases from artists you follow
+- A small mascot that dances to the beat. You can turn it off in Settings, Appearance
 
 Soundsphere for PC is based on [Metrolist](https://github.com/MetrolistGroup/Metrolist) and is free software under GPL-3.0. The source code of this version is attached below.
